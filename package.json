@@ -1,6 +1,6 @@
 {
   "name": "dsh-relay",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Authenticated remote access for a DeepSeek Harness web profile: TLS, QR/passcode device pairing, password sign-in, and per-device revocation in front of an untouched loopback harness.",
   "keywords": [
     "dsh-plugin",
@@ -14,11 +14,11 @@
   "author": "sorsama",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/sorsama/deepseek-harness-relay.git"
+    "url": "git+https://github.com/tomsebastiantom/deepseek-harness-relay.git"
   },
-  "homepage": "https://github.com/sorsama/deepseek-harness-relay#readme",
+  "homepage": "https://github.com/tomsebastiantom/deepseek-harness-relay#readme",
   "bugs": {
-    "url": "https://github.com/sorsama/deepseek-harness-relay/issues"
+    "url": "https://github.com/tomsebastiantom/deepseek-harness-relay/issues"
   },
   "type": "module",
   "main": "lib/index.js",

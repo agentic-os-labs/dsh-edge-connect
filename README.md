@@ -11,6 +11,16 @@ dsh-relay is a plugin for the harness's web profile. It puts HTTPS, a password, 
 
 It's built on DeepSeek Harness, but it isn't an official DeepSeek project.
 
+> **Fork note:** this fork installs the 0.3.0 compatibility work (`engines.dsh`
+> `>=0.1.7-rc.2 <0.4.0-0`, anonymous `/relay` route on the authenticated web
+> server, and one stable upstream Peer per relay session) as release **0.5.1**,
+> because the upstream 0.5.0 release on npm still declares `<0.3.0-0`.
+> Install this fork with:
+>
+> ```sh
+> dsh plugin --profile desktop add github:tomsebastiantom/deepseek-harness-relay#v0.5.1
+> ```
+
 ## Install
 
 The plugin installs straight from this repository, so the GitHub URL is all you need — no local checkout, and nothing to build by hand.
@@ -18,7 +28,7 @@ The plugin installs straight from this repository, so the GitHub URL is all you 
 **In the harness.** Open **Plugins** in the sidebar, choose **Add plugin**, paste this URL, and press **Install**:
 
 ```
-https://github.com/sorsama/deepseek-harness-relay
+https://github.com/tomsebastiantom/deepseek-harness-relay
 ```
 
 The first install fetches the plugin's sources and builds them in a temporary copy on your machine, which takes a few seconds. pnpm refuses a git package's build script until you allow it, so the installer asks; choose **Allow these scripts and retry**. When it finishes, choose **Enable now**, or switch the bundle on in the list.
@@ -26,20 +36,20 @@ The first install fetches the plugin's sources and builds them in a temporary co
 **From a terminal.** The same URL works with the CLI, which forwards to pnpm inside the profile:
 
 ```sh
-dsh plugin --profile web add https://github.com/sorsama/deepseek-harness-relay
+dsh plugin --profile web add https://github.com/tomsebastiantom/deepseek-harness-relay
 ```
 
 For the desktop app, use **Plugins** inside the app, or target its profile:
 
 ```sh
-dsh plugin --profile desktop add https://github.com/sorsama/deepseek-harness-relay
+dsh plugin --profile desktop add https://github.com/tomsebastiantom/deepseek-harness-relay
 ```
 
 If the terminal install stops with `allowBuilds`, copy the block pnpm printed into the profile's `pnpm-workspace.yaml` and run the same command again. It looks like this:
 
 ```yaml
 allowBuilds:
-  'dsh-relay@https://codeload.github.com/sorsama/deepseek-harness-relay/tar.gz/<commit>': true
+  'dsh-relay@https://codeload.github.com/tomsebastiantom/deepseek-harness-relay/tar.gz/<commit>': true
 ```
 
 The **Plugins** dialog writes that permission for you.
@@ -47,7 +57,7 @@ The **Plugins** dialog writes that permission for you.
 The URL installs whatever is on `main`, which is the latest release. To pin a release or a commit, use pnpm's shorthand with a tag or SHA:
 
 ```sh
-dsh plugin --profile web add 'github:sorsama/deepseek-harness-relay#v0.3.5'
+dsh plugin --profile web add 'github:tomsebastiantom/deepseek-harness-relay#v0.5.1'
 ```
 
 Prefer files that are already built? The npm package is the same code with `lib/` in it, and installing it runs no build script:

@@ -1,6 +1,10 @@
 # Changelog
 
-## [Unreleased]
+## [0.5.1] - 2026-12-14
+
+Fork of [sorsama/deepseek-harness-relay](https://github.com/sorsama/deepseek-harness-relay)
+maintained for current DeepSeek Harness releases. This release picks up the 0.3.0
+compatibility work merged upstream after 0.5.0 was published.
 
 ### Added
 
