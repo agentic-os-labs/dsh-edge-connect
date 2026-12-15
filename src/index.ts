@@ -27,6 +27,7 @@ import type { Context } from '@deepseek-ai/cordis'
 // release that still provides the services it injects.
 import type {} from '@deepseek-ai/dsh-host-webserver'
 import { Authenticator } from './auth/index.ts'
+import { resolveCloudflareTunnel } from './cloudflare.ts'
 import { assertCoherent, Config, plainConfig, type ConfigSchema } from './config.ts'
 import { injectRelayLink } from './badge.ts'
 import { assertTrustedAuthority, isLoopbackAddress, localAddresses, relayAuthorities } from './fence.ts'
@@ -40,6 +41,7 @@ import { injectSecureContextShim } from './secure-context.ts'
 import { startListener, type RelayRuntime } from './server.ts'
 import { RelayStore } from './state.ts'
 import { certificateSans, loadCertificate } from './tls.ts'
+import { CloudflareTunnelSupervisor } from './tunnel.ts'
 import { handleRelayRoute, RELAY_PREFIX } from './routes.ts'
 
 export { Config, plainConfig } from './config.ts'
@@ -96,6 +98,22 @@ export function apply(ctx: Context, config: ConfigSchema): void {
   assertFrontable(ctx.webServer)
 
   const log = loggerFor(ctx)
+
+  const cloudflareTunnel = resolveCloudflareTunnel(initial.cloudflareTunnel)
+  if (initial.cloudflareTunnel.enabled) {
+    if (!cloudflareTunnel.ready) {
+      log.warn(
+        'cloudflared tunnel is enabled, but cloudflared, its config file, or the tunnel name was not found; '
+        + 'the relay itself keeps running and the Plugins page shows the setup instructions.',
+      )
+    } else {
+      ctx.effect(() => {
+        const tunnel = new CloudflareTunnelSupervisor(cloudflareTunnel, log)
+        tunnel.start()
+        return async () => { await tunnel.stop() }
+      }, 'dsh-relay: cloudflare tunnel')
+    }
+  }
 
   ctx.effect(() => {
     const supervisor = new Supervisor(ctx, log)

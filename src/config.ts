@@ -58,6 +58,27 @@ export interface CompatConfig {
   plainPort: number
 }
 
+/**
+ * Supervised Cloudflare tunnel settings.
+ *
+ * The plugin starts this command itself and stops it with the plugin:
+ * `cloudflared tunnel --config <configPath> run <tunnel>`.
+ * Empty path fields mean auto-detect from PATH and the usual Cloudflare
+ * locations. A tunnel is never enabled implicitly: `enabled` must be true.
+ */
+export interface CloudflareTunnelConfig {
+  /** Whether the plugin should start and supervise the tunnel. */
+  enabled: boolean
+  /** Path to cloudflared.exe; empty auto-detects it. */
+  executable: string
+  /** Path to the Cloudflare tunnel config.yml; empty auto-detects it. */
+  configPath: string
+  /** Tunnel name or UUID passed to `cloudflared tunnel run`; empty reads the config file. */
+  tunnel: string
+  /** Public hostname shown in the settings page; empty reads the first ingress hostname from config.yml. */
+  hostname: string
+}
+
 /** Resolved plugin configuration. */
 export interface Config {
   /** Listen address of the primary listener. */
@@ -126,6 +147,10 @@ export interface Config {
   /** Upstream response deadline for a proxied request. */
   proxyTimeoutMs: number
   compat: CompatConfig
+  /** Omit the relay certificate pin from pairing JSON when a TLS proxy terminates HTTPS. */
+  withholdFingerprint: boolean
+  /** Optional cloudflared child process managed by this plugin. */
+  cloudflareTunnel: CloudflareTunnelConfig
   /**
    * Add a link to the relay's own pages into the harness web UI.
    *
@@ -192,6 +217,8 @@ export interface ConfigSchema {
   extraProxyPaths: Volatile<string[]>
   proxyTimeoutMs: Volatile<number>
   compat: CompatSchema['compat']
+  withholdFingerprint: boolean
+  cloudflareTunnel: CloudflareTunnelConfig
   uiLink: Volatile<boolean>
   mdns: Volatile<boolean>
   mdnsName: Volatile<string>
@@ -292,6 +319,20 @@ export const Config = z.object({
       .description('Extra plain-HTTP listener port for clients that cannot speak TLS. Zero disables it.')
       .volatile(),
   }),
+  withholdFingerprint: z.boolean().default(false)
+    .description('Omit the relay certificate pin from pairing JSON for a TLS-terminating proxy such as Cloudflare.'),
+  cloudflareTunnel: z.object({
+    enabled: z.boolean().default(false)
+      .description('Start and supervise cloudflared with this plugin.'),
+    executable: z.string().default('')
+      .description('Path to cloudflared.exe; empty searches PATH and common install folders.'),
+    configPath: z.string().default('')
+      .description('Path to the Cloudflare tunnel config.yml; empty searches common locations.'),
+    tunnel: z.string().default('')
+      .description('Tunnel name or UUID; empty reads the tunnel field from config.yml.'),
+    hostname: z.string().default('')
+      .description('Public hostname to show in the settings page; empty reads the first ingress hostname from config.yml.'),
+  }),
   uiLink: z.boolean().default(true)
     .description('Add a link to the relay pages into the harness web UI.')
     .volatile(),
@@ -348,6 +389,8 @@ export function plainConfig(config: ConfigSchema): Config {
       addressGrantTtlMs: config.compat.addressGrantTtlMs.get(),
       plainPort: config.compat.plainPort.get(),
     },
+    withholdFingerprint: config.withholdFingerprint,
+    cloudflareTunnel: { ...config.cloudflareTunnel },
     uiLink: config.uiLink.get(),
     mdns: config.mdns.get(),
     mdnsName: config.mdnsName.get(),

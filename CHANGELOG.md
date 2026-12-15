@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.6.0] - 2026-12-14
+
+Rename to **dsh-edge-connect** and add in-plugin Cloudflare tunnel support.
+
+### Added
+
+- **Plugin-managed Cloudflare tunnel.** `cloudflareTunnel.enabled` starts
+  `cloudflared tunnel --config <configPath> run <tunnel>` as a child process of the
+  relay plugin, restarts it with backoff if it exits unexpectedly, and stops it when the
+  plugin unloads. No standalone startup script or Windows service is needed.
+- **Generic discovery, explicit opt-in.** Empty `executable` / `configPath` searches
+  `PATH`, standard `cloudflared` install folders, and `~/.cloudflared`; an existing
+  tunnel is reported but never started unless `enabled: true`.
+- **Status in the Plugins configuration page.** Shows whether cloudflared, its config,
+  tunnel name, and hostname were found, with the terminal setup steps when they are not.
+- **`withholdFingerprint`.** Proper config option for the old source patch that omitted
+  the relay certificate pin from pairing JSON behind a TLS-terminating proxy such as
+  Cloudflare.
+- **README setup guide** for installing cloudflared and creating a tunnel on any PC.
+
+### Changed
+
+- Package and client module id renamed from `dsh-relay` to `dsh-edge-connect`.
+- The relay row id (`relay`), `/relay` URLs, `/relay/health` service name, and existing
+  relay state/permissions are unchanged.
+
 ## [0.5.1] - 2026-12-14
 
 Fork of [sorsama/deepseek-harness-relay](https://github.com/sorsama/deepseek-harness-relay)

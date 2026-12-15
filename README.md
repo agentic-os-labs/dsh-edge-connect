@@ -1,24 +1,18 @@
-![dsh-relay](banner.jpg)
+![dsh-edge-connect](banner.jpg)
 
-# dsh-relay
-
-[![npm](https://img.shields.io/npm/v/dsh-relay)](https://www.npmjs.com/package/dsh-relay)
-[![CI](https://github.com/sorsama/deepseek-harness-relay/actions/workflows/ci.yml/badge.svg)](https://github.com/sorsama/deepseek-harness-relay/actions/workflows/ci.yml)
+# dsh-edge-connect
 
 Use your [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) from your phone without opening it up to everyone on your Wi-Fi.
 
-dsh-relay is a plugin for the harness's web profile. It puts HTTPS, a password, and device pairing in front of the harness, so you can reach it from another device on your network, or from anywhere if you forward a port.
+dsh-edge-connect is a fork of dsh-relay. It puts HTTPS, a password, and device pairing in front of the harness, and can supervise a Cloudflare tunnel from inside the plugin, so you can reach it from another device on your network, or from anywhere if you forward a port.
 
 It's built on DeepSeek Harness, but it isn't an official DeepSeek project.
 
-> **Fork note:** this fork installs the 0.3.0 compatibility work (`engines.dsh`
-> `>=0.1.7-rc.2 <0.4.0-0`, anonymous `/relay` route on the authenticated web
-> server, and one stable upstream Peer per relay session) as release **0.5.1**,
-> because the upstream 0.5.0 release on npm still declares `<0.3.0-0`.
-> Install this fork with:
+> **Fork note:** this fork is published as `dsh-edge-connect` (release **0.6.0**)
+> and targets the current DSH 0.3.x line. Install the prebuilt tarball with:
 >
 > ```sh
-> dsh plugin --profile desktop add github:tomsebastiantom/deepseek-harness-relay#v0.5.1
+> dsh plugin --profile desktop add https://github.com/tomsebastiantom/deepseek-harness-relay/releases/download/v0.6.0/dsh-edge-connect-0.6.0.tgz
 > ```
 
 ## Install
@@ -28,7 +22,7 @@ The plugin installs straight from this repository, so the GitHub URL is all you 
 **In the harness.** Open **Plugins** in the sidebar, choose **Add plugin**, paste this URL, and press **Install**:
 
 ```
-https://github.com/tomsebastiantom/deepseek-harness-relay
+https://github.com/tomsebastiantom/deepseek-harness-relay/releases/download/v0.6.0/dsh-edge-connect-0.6.0.tgz
 ```
 
 The first install fetches the plugin's sources and builds them in a temporary copy on your machine, which takes a few seconds. pnpm refuses a git package's build script until you allow it, so the installer asks; choose **Allow these scripts and retry**. When it finishes, choose **Enable now**, or switch the bundle on in the list.
@@ -36,20 +30,20 @@ The first install fetches the plugin's sources and builds them in a temporary co
 **From a terminal.** The same URL works with the CLI, which forwards to pnpm inside the profile:
 
 ```sh
-dsh plugin --profile web add https://github.com/tomsebastiantom/deepseek-harness-relay
+dsh plugin --profile web add https://github.com/tomsebastiantom/deepseek-harness-relay/releases/download/v0.6.0/dsh-edge-connect-0.6.0.tgz
 ```
 
 For the desktop app, use **Plugins** inside the app, or target its profile:
 
 ```sh
-dsh plugin --profile desktop add https://github.com/tomsebastiantom/deepseek-harness-relay
+dsh plugin --profile desktop add https://github.com/tomsebastiantom/deepseek-harness-relay/releases/download/v0.6.0/dsh-edge-connect-0.6.0.tgz
 ```
 
 If the terminal install stops with `allowBuilds`, copy the block pnpm printed into the profile's `pnpm-workspace.yaml` and run the same command again. It looks like this:
 
 ```yaml
 allowBuilds:
-  'dsh-relay@https://codeload.github.com/tomsebastiantom/deepseek-harness-relay/tar.gz/<commit>': true
+  'dsh-edge-connect@https://codeload.github.com/tomsebastiantom/deepseek-harness-relay/tar.gz/<commit>': true
 ```
 
 The **Plugins** dialog writes that permission for you.
@@ -57,14 +51,70 @@ The **Plugins** dialog writes that permission for you.
 The URL installs whatever is on `main`, which is the latest release. To pin a release or a commit, use pnpm's shorthand with a tag or SHA:
 
 ```sh
-dsh plugin --profile web add 'github:tomsebastiantom/deepseek-harness-relay#v0.5.1'
+dsh plugin --profile web add 'github:tomsebastiantom/deepseek-harness-relay#v0.6.0'
 ```
 
-Prefer files that are already built? The npm package is the same code with `lib/` in it, and installing it runs no build script:
+Prefer a file that is already built? The release tarball has `lib/` in it, and installing it runs no build script:
 
 ```sh
-dsh plugin --profile web add dsh-relay
+dsh plugin --profile web add https://github.com/tomsebastiantom/deepseek-harness-relay/releases/download/v0.6.0/dsh-edge-connect-0.6.0.tgz
 ```
+
+## Cloudflare tunnel (built into the plugin)
+
+The plugin can start, watch, and stop `cloudflared` as its own child process.
+No Windows service or startup shortcut is used. Discovery is generic: set
+explicit paths, or leave them empty to search `PATH`, `ProgramFiles`,
+`LOCALAPPDATA`, and `~/.cloudflared`. An existing tunnel is never used unless
+`cloudflareTunnel.enabled` is `true`; the Plugins page shows whether
+`cloudflared` and its config were found.
+
+One-time terminal setup for a new PC:
+
+```sh
+# 1. Install cloudflared (Windows example; see Cloudflare docs for other OSes)
+winget install --id Cloudflare.cloudflared
+
+# 2. Sign in to Cloudflare in your browser
+cloudflared tunnel login
+
+# 3. Create a tunnel and point a hostname at it (replace the placeholders)
+cloudflared tunnel create my-dsh-tunnel
+cloudflared tunnel route dns my-dsh-tunnel dsh.example.com
+```
+
+Create a `config.yml` (usually in `%USERPROFILE%\.cloudflared\config.yml`):
+
+```yaml
+tunnel: my-dsh-tunnel
+credentials-file: C:\Users\<you>\.cloudflared\<tunnel-id>.json
+ingress:
+  - hostname: dsh.example.com
+    service: https://127.0.0.1:3443
+    originRequest:
+      noTLSVerify: true
+  - service: http_status:404
+```
+
+Then point the relay row in the profile's `cordis.patch.yml` at it:
+
+```yaml
+- id: relay
+  name: dsh-edge-connect
+  config:
+    # ... keep the relay's own settings (port, tls, hosts) ...
+    withholdFingerprint: true
+    cloudflareTunnel:
+      enabled: true
+      executable: ''        # empty = auto-detect
+      configPath: ''        # empty = ~/.cloudflared/config.yml
+      tunnel: my-dsh-tunnel
+      hostname: ''          # empty = first hostname in config.yml
+```
+
+The relay still serves on `127.0.0.1:3443`; `withholdFingerprint: true` omits its
+self-signed pin from pairing JSON because Cloudflare terminates TLS with its own
+certificate.
 
 ## Why this exists
 

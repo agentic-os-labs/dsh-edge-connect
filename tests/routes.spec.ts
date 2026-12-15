@@ -133,6 +133,23 @@ describe('first-run setup from the machine running the harness', () => {
   }, 20_000)
 })
 
+describe('pairing JSON certificate pin', () => {
+  it('omits the relay pin when withholdFingerprint is on, and keeps it otherwise', async () => {
+    runtime.fingerprint = 'test-fingerprint'
+    runtime.config.withholdFingerprint = true
+    const hidden = await claim(auth.pairing.issue(8, 300_000, Date.now()).code)
+    expect(hidden.status).toBe(200)
+    const hiddenBody = JSON.parse(hidden.body) as Record<string, unknown>
+    expect(hiddenBody.token).toBeTypeOf('string')
+    expect(hiddenBody.fingerprint).toBeUndefined()
+
+    runtime.config.withholdFingerprint = false
+    const shown = await claim(auth.pairing.issue(8, 300_000, Date.now()).code)
+    expect(shown.status).toBe(200)
+    expect(JSON.parse(shown.body)).toMatchObject({ fingerprint: 'test-fingerprint' })
+  })
+})
+
 describe('the operator is not asked to sign in', () => {
   it('passes a local request through to the harness', async () => {
     await auth.setPassword('a-long-test-password')

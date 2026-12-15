@@ -138,7 +138,7 @@ describe('the browser half', () => {
   it('registers the relay row\'s configuration page while the Host serves the namespace', () => {
     const { served, registered } = mount()
     expect(served).toEqual([['relay']])
-    expect(cardOf(registered).spec.key).toBe('dsh-relay#relay')
+    expect(cardOf(registered).spec.key).toBe('dsh-edge-connect#relay')
   })
 
   it('registers a Relay action at the sidebar foot, one click from the account menu', () => {

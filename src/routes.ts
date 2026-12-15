@@ -20,6 +20,7 @@ import QRCode from 'qrcode'
 import type { Authenticator, Identity } from './auth/index.ts'
 import { DEVICE_COOKIE, SESSION_COOKIE } from './auth/index.ts'
 import { pairingPayload } from './auth/pairing.ts'
+import { resolveCloudflareTunnel } from './cloudflare.ts'
 import type { ComputersContext } from './computers.ts'
 import { acceptLink, connectToPeer, listPeers, openNonces, requestOpen } from './computers.ts'
 import type { Config } from './config.ts'
@@ -216,6 +217,28 @@ export async function handleRelayRoute(
     return
   }
 
+  if (path === '/relay/tunnel/status' && method === 'GET') {
+    if (!isOperator(identity)) {
+      refuse(req, res, 'Tunnel status is available only on the machine running the harness or after signing in.')
+      return
+    }
+    const tunnel = resolveCloudflareTunnel(config.cloudflareTunnel)
+    sendJson(res, 200, {
+      service: 'dsh-relay',
+      cloudflare: {
+        enabled: tunnel.enabled,
+        executableFound: tunnel.executableFound,
+        executable: tunnel.executable ?? null,
+        configFound: tunnel.configFound,
+        configPath: tunnel.configPath ?? null,
+        tunnelName: tunnel.tunnelName ?? null,
+        hostname: tunnel.hostname ?? null,
+        ready: tunnel.ready,
+      },
+    })
+    return
+  }
+
   if (path === '/relay/login' && method === 'GET') {
     // Setup comes before the redirect. A loopback request is the operator and
     // is let through to the harness without signing in — which, before this
@@ -401,7 +424,9 @@ export async function handleRelayRoute(
         deviceId: paired.device.id,
         token: paired.token,
         expiresAt: paired.device.expiresAt,
-        ...context.fingerprint !== undefined && { fingerprint: context.fingerprint },
+        ...context.fingerprint !== undefined && !context.config.withholdFingerprint
+          ? { fingerprint: context.fingerprint }
+          : {},
       })
       return
     }

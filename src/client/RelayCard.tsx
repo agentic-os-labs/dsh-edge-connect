@@ -27,6 +27,7 @@
  * @module dsh-relay/client/RelayCard
  */
 
+import { useEffect, useState } from 'react'
 import { SettingsForm, SettingsValueField } from '@deepseek-ai/dsh-client-ui-primitives'
 import css from './RelayCard.module.css'
 
@@ -192,6 +193,18 @@ export interface RelayCardProps {
   discard: () => void
 }
 
+/** Tunnel discovery result returned by the host's `/relay/tunnel/status`. */
+interface CloudflareTunnelStatus {
+  readonly enabled: boolean
+  readonly executableFound: boolean
+  readonly executable: string | null
+  readonly configFound: boolean
+  readonly configPath: string | null
+  readonly tunnelName: string | null
+  readonly hostname: string | null
+  readonly ready: boolean
+}
+
 /**
  * The option a switch shows as selected: the staged draft when there is one,
  * the stored value otherwise, and the schema default when neither exists.
@@ -211,6 +224,28 @@ function currentChoice(choice: Choice, state: RelayCardState): string {
  */
 export function RelayCard(props: RelayCardProps) {
   const state = props.useRelayCard(current => current)
+  const [tunnel, setTunnel] = useState<CloudflareTunnelStatus | null>(null)
+  const [tunnelError, setTunnelError] = useState(false)
+
+  useEffect(() => {
+    if (props.view !== 'page') return
+    let alive = true
+    fetch('/relay/tunnel/status', { headers: { accept: 'application/json' }, cache: 'no-store' })
+      .then(async (response) => {
+        if (!response.ok) throw new Error(`HTTP ${String(response.status)}`)
+        return await response.json() as { cloudflare?: CloudflareTunnelStatus }
+      })
+      .then((body) => {
+        if (alive && body.cloudflare !== undefined) {
+          setTunnel(body.cloudflare)
+          setTunnelError(false)
+        }
+      })
+      .catch(() => {
+        if (alive) setTunnelError(true)
+      })
+    return () => { alive = false }
+  }, [props.view])
 
   // The summary is the row's one-liner. Without it the list falls back to the
   // package's npm description, which reads as a styling bug rather than a
@@ -271,6 +306,27 @@ export function RelayCard(props: RelayCardProps) {
               ? 'A certificate you supplied'
               : 'Self-signed, with a pin published on the pairing page'}
         </span>
+      </div>
+
+      <div className={css.field}>
+        <span className={css.label}>Cloudflare tunnel</span>
+        <span className={css.value}>
+          {tunnel === null
+            ? (tunnelError ? 'Tunnel status is not available.' : 'Checking for cloudflared and its config…')
+            : tunnel.enabled
+              ? (tunnel.ready
+                  ? `Enabled — ${tunnel.executable ?? 'cloudflared'} · ${tunnel.configPath ?? 'config not found'} · tunnel ${tunnel.tunnelName ?? '?'}${tunnel.hostname === null ? '' : ` · ${tunnel.hostname}`}`
+                  : 'Enabled, but cloudflared, its config file, or the tunnel name was not found. The relay still runs.')
+              : tunnel.executableFound
+                ? `Found ${tunnel.executable ?? 'cloudflared'}${tunnel.tunnelName === null ? '' : ` (tunnel ${tunnel.tunnelName})`}${tunnel.hostname === null ? '' : ` for ${tunnel.hostname}`}. Not enabled. Set cloudflareTunnel.enabled: true in the relay config to use it.`
+                : 'cloudflared not found. Install cloudflared and set up a Cloudflare tunnel; see the README setup steps.'}
+        </span>
+        {tunnel !== null && !tunnel.executableFound && (
+          <p className={css.hint}>
+            Terminal setup: install cloudflared, run cloudflared tunnel login, create the tunnel and DNS route,
+            then set cloudflareTunnel.enabled: true with executable, configPath, and tunnel in the relay config.
+          </p>
+        )}
       </div>
 
       {plainPort > 0 && (

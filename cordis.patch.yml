@@ -1,4 +1,4 @@
-# dsh-relay bundle layer.
+# dsh-edge-connect bundle layer (fork of dsh-relay).
 #
 # One row, and nothing else is touched. The harness webserver row keeps its
 # shipped loopback bind: the relay is a SECOND listener in front of it, so a
@@ -16,7 +16,7 @@
 
 - insert:
     - id: relay
-      name: 'dsh-relay'
+      name: 'dsh-edge-connect'
       disabled: !!js process.env.DSH_RELAY_DISABLE === '1'
       config:
         bind: !!js process.env.DSH_RELAY_BIND ?? '0.0.0.0'

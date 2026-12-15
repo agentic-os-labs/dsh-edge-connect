@@ -43,7 +43,7 @@ import { RelayCard, type RelayCardState, type RelayValue } from './RelayCard.tsx
 import { RelayFooterAction } from './RelayFooterAction.tsx'
 
 /** Package name; the Plugins page lists this bundle under it. */
-const PACKAGE_NAME = 'dsh-relay'
+const PACKAGE_NAME = 'dsh-edge-connect'
 
 /** Namespace the node half's row declares; the join key between the two halves. */
 const RELAY_NAMESPACE = 'relay'

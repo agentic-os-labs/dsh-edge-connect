@@ -25,7 +25,7 @@ import { transform } from 'lightningcss'
 import type { UserConfig } from 'tsdown'
 
 /** Package name, stamped into the loader handoff and onto injected style tags. */
-const ID = 'dsh-relay'
+const ID = 'dsh-edge-connect'
 
 /** Production dependencies stay imports in the node half; everything else inlines. */
 const EXTERNALS = [
@@ -52,7 +52,7 @@ const MODULE_TABLE = new Set([
 ])
 
 /** Virtual id keeping module CSS out of tsdown's own stylesheet pipeline. */
-const CSS_PREFIX = '\0dsh-relay-css:'
+const CSS_PREFIX = '\0dsh-edge-connect-css:'
 const CSS_SUFFIX = '.mjs'
 
 const fromSource = process.env.DSH_RELAY_FROM_SOURCE === '1'
@@ -113,7 +113,7 @@ const clientConfig: UserConfig = {
   plugins: [{
     // A require() the module table cannot answer is a guaranteed throw inside
     // the factory, so an undeclared @deepseek-ai import fails the build here.
-    name: 'dsh-relay-bundle-purity',
+    name: 'dsh-edge-connect-bundle-purity',
     resolveId(source: string) {
       if (!source.startsWith('@deepseek-ai/')) return null
       if (MODULE_TABLE.has(source)) return null
@@ -125,7 +125,7 @@ const clientConfig: UserConfig = {
   }, {
     // CSS Modules compile inside the bundle and inject a plugin-tagged style
     // element when the factory runs, as the harness's own preset does.
-    name: 'dsh-relay-css-modules',
+    name: 'dsh-edge-connect-css-modules',
     resolveId(source: string, importer: string | undefined) {
       if (!source.endsWith('.module.css')) return null
       const file = importer === undefined ? source : stylesheetPath(source, importer)
