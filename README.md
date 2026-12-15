@@ -12,7 +12,7 @@ It's built on DeepSeek Harness, but it isn't an official DeepSeek project.
 > and targets the current DSH 0.3.x line. Install the prebuilt tarball with:
 >
 > ```sh
-> dsh plugin --profile desktop add https://github.com/tomsebastiantom/deepseek-harness-relay/releases/download/v0.6.0/dsh-edge-connect-0.6.0.tgz
+> dsh plugin --profile desktop add https://github.com/tomsebastiantom/dsh-edge-connect/releases/download/v0.6.0/dsh-edge-connect-0.6.0.tgz
 > ```
 
 ## Install
@@ -22,7 +22,7 @@ The plugin installs straight from this repository, so the GitHub URL is all you 
 **In the harness.** Open **Plugins** in the sidebar, choose **Add plugin**, paste this URL, and press **Install**:
 
 ```
-https://github.com/tomsebastiantom/deepseek-harness-relay/releases/download/v0.6.0/dsh-edge-connect-0.6.0.tgz
+https://github.com/tomsebastiantom/dsh-edge-connect/releases/download/v0.6.0/dsh-edge-connect-0.6.0.tgz
 ```
 
 The first install fetches the plugin's sources and builds them in a temporary copy on your machine, which takes a few seconds. pnpm refuses a git package's build script until you allow it, so the installer asks; choose **Allow these scripts and retry**. When it finishes, choose **Enable now**, or switch the bundle on in the list.
@@ -30,20 +30,20 @@ The first install fetches the plugin's sources and builds them in a temporary co
 **From a terminal.** The same URL works with the CLI, which forwards to pnpm inside the profile:
 
 ```sh
-dsh plugin --profile web add https://github.com/tomsebastiantom/deepseek-harness-relay/releases/download/v0.6.0/dsh-edge-connect-0.6.0.tgz
+dsh plugin --profile web add https://github.com/tomsebastiantom/dsh-edge-connect/releases/download/v0.6.0/dsh-edge-connect-0.6.0.tgz
 ```
 
 For the desktop app, use **Plugins** inside the app, or target its profile:
 
 ```sh
-dsh plugin --profile desktop add https://github.com/tomsebastiantom/deepseek-harness-relay/releases/download/v0.6.0/dsh-edge-connect-0.6.0.tgz
+dsh plugin --profile desktop add https://github.com/tomsebastiantom/dsh-edge-connect/releases/download/v0.6.0/dsh-edge-connect-0.6.0.tgz
 ```
 
 If the terminal install stops with `allowBuilds`, copy the block pnpm printed into the profile's `pnpm-workspace.yaml` and run the same command again. It looks like this:
 
 ```yaml
 allowBuilds:
-  'dsh-edge-connect@https://codeload.github.com/tomsebastiantom/deepseek-harness-relay/tar.gz/<commit>': true
+  'dsh-edge-connect@https://codeload.github.com/tomsebastiantom/dsh-edge-connect/tar.gz/<commit>': true
 ```
 
 The **Plugins** dialog writes that permission for you.
@@ -51,13 +51,13 @@ The **Plugins** dialog writes that permission for you.
 The URL installs whatever is on `main`, which is the latest release. To pin a release or a commit, use pnpm's shorthand with a tag or SHA:
 
 ```sh
-dsh plugin --profile web add 'github:tomsebastiantom/deepseek-harness-relay#v0.6.0'
+dsh plugin --profile web add 'github:tomsebastiantom/dsh-edge-connect#v0.6.0'
 ```
 
 Prefer a file that is already built? The release tarball has `lib/` in it, and installing it runs no build script:
 
 ```sh
-dsh plugin --profile web add https://github.com/tomsebastiantom/deepseek-harness-relay/releases/download/v0.6.0/dsh-edge-connect-0.6.0.tgz
+dsh plugin --profile web add https://github.com/tomsebastiantom/dsh-edge-connect/releases/download/v0.6.0/dsh-edge-connect-0.6.0.tgz
 ```
 
 ## Cloudflare tunnel (built into the plugin)

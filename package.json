@@ -14,11 +14,11 @@
   "author": "sorsama",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/tomsebastiantom/deepseek-harness-relay.git"
+    "url": "git+https://github.com/tomsebastiantom/dsh-edge-connect.git"
   },
-  "homepage": "https://github.com/tomsebastiantom/deepseek-harness-relay#readme",
+  "homepage": "https://github.com/tomsebastiantom/dsh-edge-connect#readme",
   "bugs": {
-    "url": "https://github.com/tomsebastiantom/deepseek-harness-relay/issues"
+    "url": "https://github.com/tomsebastiantom/dsh-edge-connect/issues"
   },
   "type": "module",
   "main": "lib/index.js",
