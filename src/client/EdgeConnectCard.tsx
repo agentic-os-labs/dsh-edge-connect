@@ -76,7 +76,7 @@ const FIELDS: readonly Field[] = [
   {
     field: 'publicHostnames',
     label: 'Public hostnames',
-    hint: 'Extra names this relay is reached by, such as a Cloudflare tunnel hostname. Comma-separated.',
+    hint: 'Extra names Edge Connect is reached by, such as a Cloudflare tunnel hostname. Comma-separated.',
     numeric: false,
   },
   {
