@@ -151,13 +151,6 @@ export interface Config {
   withholdFingerprint: boolean
   /** Optional cloudflared child process managed by this plugin. */
   cloudflareTunnel: CloudflareTunnelConfig
-  /**
-   * Add a link to Edge Connect's own pages into the harness web UI.
-   *
-   * Edge Connect ships no browser plugin, so without this its pairing, device,
-   * and password pages are reachable only by typing a path.
-   */
-  uiLink: boolean
   /** Advertise `_dsh._tcp` over mDNS. */
   mdns: boolean
   /** Service name used in the mDNS advertisement; empty derives one from the hostname. */
@@ -177,6 +170,15 @@ export interface CompatSchema {
     addressGrantTtlMs: Volatile<number>
     plainPort: Volatile<number>
   }
+}
+
+/** The `cloudflareTunnel` block as the **schema** sees it (plain leaves are handles). */
+export interface CloudflareTunnelSchema {
+  enabled: Volatile<boolean>
+  executable: Volatile<string>
+  configPath: Volatile<string>
+  tunnel: Volatile<string>
+  hostname: Volatile<string>
 }
 
 /**
@@ -217,9 +219,8 @@ export interface ConfigSchema {
   extraProxyPaths: Volatile<string[]>
   proxyTimeoutMs: Volatile<number>
   compat: CompatSchema['compat']
-  withholdFingerprint: boolean
-  cloudflareTunnel: CloudflareTunnelConfig
-  uiLink: Volatile<boolean>
+  withholdFingerprint: Volatile<boolean>
+  cloudflareTunnel: CloudflareTunnelSchema
   mdns: Volatile<boolean>
   mdnsName: Volatile<string>
 }
@@ -227,7 +228,7 @@ export interface ConfigSchema {
 /**
  * The settings form's fields, and the reason each one carries `.volatile()`.
  *
- * On dsh 0.1.7 the Plugins page builds an entry's form with `volatileForm()`,
+ * On dsh 0.1.7 the settings plane builds an entry's form with `volatileForm()`,
  * which keeps **only** the fields whose nearest marked ancestor is volatile and
  * returns `undefined` for a schema with none. `describe()` then drops any entry
  * whose form came back `undefined`, so a schema with no `.volatile()` is a
@@ -320,22 +321,25 @@ export const Config = z.object({
       .volatile(),
   }),
   withholdFingerprint: z.boolean().default(false)
-    .description('Omit Edge Connect certificate pin from pairing JSON for a TLS-terminating proxy such as Cloudflare.'),
+    .description('Omit Edge Connect certificate pin from pairing JSON for a TLS-terminating proxy such as Cloudflare.')
+    .volatile(),
   cloudflareTunnel: z.object({
     enabled: z.boolean().default(false)
-      .description('Start and supervise cloudflared with this plugin.'),
+      .description('Start and supervise cloudflared with this plugin.')
+      .volatile(),
     executable: z.string().default('')
-      .description('Path to cloudflared.exe; empty searches PATH and common install folders.'),
+      .description('Path to cloudflared.exe; empty searches PATH and common install folders.')
+      .volatile(),
     configPath: z.string().default('')
-      .description('Path to the Cloudflare tunnel config.yml; empty searches common locations.'),
+      .description('Path to the Cloudflare tunnel config.yml; empty searches common locations.')
+      .volatile(),
     tunnel: z.string().default('')
-      .description('Tunnel name or UUID; empty reads the tunnel field from config.yml.'),
+      .description('Tunnel name or UUID; empty reads the tunnel field from config.yml.')
+      .volatile(),
     hostname: z.string().default('')
-      .description('Public hostname to show in the settings page; empty reads the first ingress hostname from config.yml.'),
+      .description('Public hostname to show in the settings page; empty reads the first ingress hostname from config.yml.')
+      .volatile(),
   }),
-  uiLink: z.boolean().default(true)
-    .description('Add a link to Edge Connect pages into the harness web UI.')
-    .volatile(),
   mdns: z.boolean().default(true)
     .description('Advertise _dsh._tcp over mDNS.')
     .volatile(),
@@ -389,9 +393,14 @@ export function plainConfig(config: ConfigSchema): Config {
       addressGrantTtlMs: config.compat.addressGrantTtlMs.get(),
       plainPort: config.compat.plainPort.get(),
     },
-    withholdFingerprint: config.withholdFingerprint,
-    cloudflareTunnel: { ...config.cloudflareTunnel },
-    uiLink: config.uiLink.get(),
+    withholdFingerprint: config.withholdFingerprint.get(),
+    cloudflareTunnel: {
+      enabled: config.cloudflareTunnel.enabled.get(),
+      executable: config.cloudflareTunnel.executable.get(),
+      configPath: config.cloudflareTunnel.configPath.get(),
+      tunnel: config.cloudflareTunnel.tunnel.get(),
+      hostname: config.cloudflareTunnel.hostname.get(),
+    },
     mdns: config.mdns.get(),
     mdnsName: config.mdnsName.get(),
   }

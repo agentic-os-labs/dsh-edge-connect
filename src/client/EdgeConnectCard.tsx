@@ -1,5 +1,5 @@
 /**
- * Edge Connect's configuration page on the harness's **Plugins** page.
+ * Edge Connect's configuration page in the harness **Settings** panel.
  *
  * What belongs here and what does not: pairing, revocation, and the
  * certificate pin live on Edge Connect's own pages, because they must work before
@@ -7,27 +7,23 @@
  * the configuration surface — the switches that change how Edge Connect behaves —
  * plus the way in to those pages.
  *
- * **The platform draws the frame.** The Plugins page heads the row's page with
- * the plugin's title and description and asks this component for two things
- * only: a one-liner when `view` is `summary`, and the form body when it is
- * `page` — `SettingsForm` plus the fields. Drawing an outer card with its own
- * header here, as the 0.1.5 card did, produces a doubled frame whose inner
- * button sits over the platform's and swallows its clicks.
+ * **The platform draws the frame.** The Settings panel heads the page and asks
+ * this component for the form body — `SettingsForm` plus the fields.
  *
  * The page is only ever rendered on loopback. The harness decides whether a
  * settings namespace is served from `connection.isLoopback`, computed in the
  * browser from the page address, so a remote browser is served no namespaces
- * and the row offers no configure control there. The snapshot's `writable`
- * flag is what a read-only deployment looks like from in here.
+ * and the Settings panel offers no Edge Connect page there. The snapshot's
+ * `writable` flag is what a read-only deployment looks like from in here.
  *
  * Edits are staged and written on save, as the neighbouring pages do. That is
- * not only for consistency: saving Edge Connect field rebinds the listeners and
+ * not only for consistency: saving an Edge Connect field rebinds the listeners and
  * drops the connections in flight, so a control that committed as it settled
  * turned one change of mind into several disconnections.
  * @module dsh-edge-connect/client/EdgeConnectCard
  */
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { SettingsForm, SettingsValueField } from '@deepseek-ai/dsh-client-ui-primitives'
 import css from './EdgeConnectCard.module.css'
 
@@ -77,11 +73,53 @@ const FIELDS: readonly Field[] = [
     hint: 'How long one call to a linked computer may take before the page shows it as not answering.',
     numeric: true,
   },
+  {
+    field: 'publicHostnames',
+    label: 'Public hostnames',
+    hint: 'Extra names this relay is reached by, such as a Cloudflare tunnel hostname. Comma-separated.',
+    numeric: false,
+  },
+  {
+    field: 'trustedHosts',
+    label: 'Trusted hosts',
+    hint: 'Extra Host authorities accepted, in addition to the public hostnames. Comma-separated.',
+    numeric: false,
+  },
+  {
+    field: 'cloudflareTunnelExecutable',
+    label: 'cloudflared executable',
+    hint: 'Path to cloudflared.exe. Leave empty to search PATH and common install folders.',
+    numeric: false,
+  },
+  {
+    field: 'cloudflareTunnelConfigPath',
+    label: 'Cloudflare config path',
+    hint: 'Path to the tunnel config.yml. Leave empty to search common locations.',
+    numeric: false,
+  },
+  {
+    field: 'cloudflareTunnelTunnel',
+    label: 'Cloudflare tunnel name',
+    hint: 'Tunnel name or UUID. Leave empty to read it from config.yml.',
+    numeric: false,
+  },
+  {
+    field: 'cloudflareTunnelHostname',
+    label: 'Public hostname',
+    hint: 'The hostname the tunnel exposes. Leave empty to read the first ingress hostname.',
+    numeric: false,
+  },
 ]
 
 /** One switch the page offers, as a segmented control over a staged field. */
 interface Choice {
-  readonly field: 'privilegedMethods' | 'uiSyncSettings' | 'uiLink' | 'mdns' | 'peersEnabled'
+  readonly field:
+    | 'privilegedMethods'
+    | 'uiSyncSettings'
+    | 'mdns'
+    | 'peersEnabled'
+    | 'cloudflareTunnelEnabled'
+    | 'withholdFingerprint'
   /** What the field resolves to when the section carries no value of its own. */
   readonly fallback: string
   readonly label: string
@@ -109,13 +147,6 @@ const CHOICES: readonly Choice[] = [
     options: [{ value: 'true', label: 'Allowed' }, { value: 'false', label: 'This machine only' }],
   },
   {
-    field: 'uiLink',
-    fallback: 'true',
-    label: 'Edge Connect link in this UI',
-    hint: 'The small link in the corner that reaches the Edge Connect pages.',
-    options: [{ value: 'true', label: 'Shown' }, { value: 'false', label: 'Hidden' }],
-  },
-  {
     field: 'mdns',
     fallback: 'true',
     label: 'Announce on the local network',
@@ -129,6 +160,20 @@ const CHOICES: readonly Choice[] = [
     hint: 'Lets Edge Connect share this PC and connect to another PC from its Computers page. Both sides need this on.',
     options: [{ value: 'true', label: 'Allowed' }, { value: 'false', label: 'Off' }],
   },
+  {
+    field: 'cloudflareTunnelEnabled',
+    fallback: 'false',
+    label: 'Cloudflare tunnel',
+    hint: 'Start and supervise cloudflared from Edge Connect. Changes apply when you press Save.',
+    options: [{ value: 'true', label: 'Enabled' }, { value: 'false', label: 'Off' }],
+  },
+  {
+    field: 'withholdFingerprint',
+    fallback: 'false',
+    label: 'Hide certificate pin',
+    hint: 'Omit the self-signed pin from pairing JSON when a TLS-terminating proxy such as Cloudflare is in front.',
+    options: [{ value: 'true', label: 'Hidden' }, { value: 'false', label: 'Included' }],
+  },
 ]
 
 /** Edge Connect configuration this card reads. */
@@ -138,10 +183,17 @@ export interface EdgeConnectValue {
   readonly tls?: string
   readonly privilegedMethods?: string
   readonly uiSyncSettings?: boolean
-  readonly uiLink?: boolean
   readonly mdns?: boolean
   readonly peersEnabled?: boolean
   readonly peerTimeoutMs?: number
+  readonly publicHostnames?: readonly string[]
+  readonly trustedHosts?: readonly string[]
+  readonly withholdFingerprint?: boolean
+  readonly cloudflareTunnelEnabled?: boolean
+  readonly cloudflareTunnelExecutable?: string
+  readonly cloudflareTunnelConfigPath?: string
+  readonly cloudflareTunnelTunnel?: string
+  readonly cloudflareTunnelHostname?: string
   readonly compat?: { readonly addressGrants?: boolean, readonly plainPort?: number }
 }
 
@@ -172,9 +224,16 @@ export interface EdgeConnectCardState extends Shell {
   readonly peerTimeoutMs: FieldState
   readonly privilegedMethods: FieldState
   readonly uiSyncSettings: FieldState
-  readonly uiLink: FieldState
   readonly mdns: FieldState
   readonly peersEnabled: FieldState
+  readonly publicHostnames: FieldState
+  readonly trustedHosts: FieldState
+  readonly withholdFingerprint: FieldState
+  readonly cloudflareTunnelEnabled: FieldState
+  readonly cloudflareTunnelExecutable: FieldState
+  readonly cloudflareTunnelConfigPath: FieldState
+  readonly cloudflareTunnelTunnel: FieldState
+  readonly cloudflareTunnelHostname: FieldState
 }
 
 /** Props the renderer composes for this card. */
@@ -190,6 +249,20 @@ export interface EdgeConnectCardProps {
   /** Write every staged edit. */
   save: () => void
   /** Drop every staged edit. */
+  discard: () => void
+}
+
+/** The controller face the Settings page binds to directly. */
+export interface EdgeConnectCardFace {
+  readonly hooks: {
+    readonly edgeConnectCard: {
+      getSnapshot: () => object
+      subscribe: (listener: () => void) => () => void
+    }
+  }
+  edit: (field: string, text: string) => void
+  resetField: (field: string) => void
+  save: () => void
   discard: () => void
 }
 
@@ -318,13 +391,13 @@ export function EdgeConnectCard(props: EdgeConnectCardProps) {
                   ? `Enabled — ${tunnel.executable ?? 'cloudflared'} · ${tunnel.configPath ?? 'config not found'} · tunnel ${tunnel.tunnelName ?? '?'}${tunnel.hostname === null ? '' : ` · ${tunnel.hostname}`}`
                   : 'Enabled, but cloudflared, its config file, or the tunnel name was not found. Edge Connect still runs.')
               : tunnel.executableFound
-                ? `Found ${tunnel.executable ?? 'cloudflared'}${tunnel.tunnelName === null ? '' : ` (tunnel ${tunnel.tunnelName})`}${tunnel.hostname === null ? '' : ` for ${tunnel.hostname}`}. Not enabled. Set cloudflareTunnel.enabled: true in Edge Connect config to use it.`
+                ? `Found ${tunnel.executable ?? 'cloudflared'}${tunnel.tunnelName === null ? '' : ` (tunnel ${tunnel.tunnelName})`}${tunnel.hostname === null ? '' : ` for ${tunnel.hostname}`}. Not enabled. Turn on Cloudflare tunnel in this page to use it.`
                 : 'cloudflared not found. Install cloudflared and set up a Cloudflare tunnel; see the README setup steps.'}
         </span>
         {tunnel !== null && !tunnel.executableFound && (
           <p className={css.hint}>
             Terminal setup: install cloudflared, run cloudflared tunnel login, create the tunnel and DNS route,
-            then set cloudflareTunnel.enabled: true with executable, configPath, and tunnel in Edge Connect config.
+            then turn on Cloudflare tunnel in this page and set executable, configPath, and tunnel.
           </p>
         )}
       </div>
@@ -372,4 +445,36 @@ export function EdgeConnectCard(props: EdgeConnectCardProps) {
       </p>
     </SettingsForm>
   )
+}
+
+/**
+ * Build the Settings-panel component around one live form controller.
+ *
+ * The Settings section renders components registered directly; it does not
+ * provide the per-slot injected props the old Plugins row page received. The
+ * returned component therefore binds the snapshot store itself, and renders
+ * the same form in its full-page mode.
+ * @param face - hooks and actions from the form controller.
+ * @returns the settings page component.
+ */
+export function createEdgeConnectSettingsPage(face: EdgeConnectCardFace): () => JSX.Element {
+  const useEdgeConnectCard = <T,>(select: (state: EdgeConnectCardState) => T): T => {
+    const state = useSyncExternalStore(
+      face.hooks.edgeConnectCard.subscribe,
+      face.hooks.edgeConnectCard.getSnapshot,
+    ) as EdgeConnectCardState
+    return select(state)
+  }
+  return function EdgeConnectSettingsPage() {
+    return (
+      <EdgeConnectCard
+        view="page"
+        useEdgeConnectCard={useEdgeConnectCard}
+        edit={face.edit}
+        resetField={face.resetField}
+        save={face.save}
+        discard={face.discard}
+      />
+    )
+  }
 }

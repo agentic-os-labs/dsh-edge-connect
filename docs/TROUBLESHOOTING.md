@@ -103,7 +103,7 @@ That is expected: Edge Connect serves its own pages on the harness's own origin,
 
 ### I can't find Edge Connect's settings
 
-They're at **Plugins → dsh-edge-connect → Configure** on the `edge-connect` row, and only on the machine running the harness, because the harness only offers settings to a loopback browser. From a phone, use the **Edge Connect** link in the corner, or go to `/edge-connect/devices`.
+They're at **Settings → Edge Connect** on the `edge-connect` row, and only on the machine running the harness, because the harness only offers settings to a loopback browser. From a phone, go to `/edge-connect/devices` or one of Edge Connect's other own pages.
 
 ### The model picker is empty, and settings say "settings are unavailable in this browser"
 
@@ -145,7 +145,7 @@ The first visit to a linked computer's self-signed certificate needs one excepti
 
 ### Linking is refused everywhere
 
-Turn on **Link with other computers** under **Plugins → dsh-edge-connect → Configure** on both computers. Linking is also refused when either Edge Connect instance serves plain HTTP, or when the claiming Edge Connect is reached on loopback: use its network address.
+Turn on **Link with other computers** under **Settings → Edge Connect** on both computers. Linking is also refused when either Edge Connect instance serves plain HTTP, or when the claiming Edge Connect is reached on loopback: use its network address.
 
 ## DSH Mobile
 

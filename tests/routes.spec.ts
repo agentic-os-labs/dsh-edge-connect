@@ -15,7 +15,6 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { Authenticator } from '../src/auth/index.ts'
-import { injectEdgeConnectLink } from '../src/badge.ts'
 import { Config, plainConfig } from '../src/config.ts'
 import { startListener, type EdgeConnectListener, type EdgeRuntime } from '../src/server.ts'
 import { injectSecureContextShim } from '../src/secure-context.ts'
@@ -221,31 +220,6 @@ describe('two rows for one phone can be told apart', () => {
     expect(answer.body.match(/samsung SM-S731B/g)).toHaveLength(2)
     expect(answer.body).toContain('>1111<')
     expect(answer.body).toContain('>2222<')
-  })
-})
-
-describe('the link into the harness UI', () => {
-  it('injects one anchor before the closing body tag', () => {
-    const injected = injectEdgeConnectLink('<!doctype html><html><body><div id="root"></div></body></html>')
-    expect(injected).toContain('href="/edge-connect/devices"')
-    expect(injected.indexOf('dsh-edge-connect-link')).toBeLessThan(injected.indexOf('</body>'))
-  })
-
-  it('is idempotent — the tap runs on every index response, including SPA fallbacks', () => {
-    const once = injectEdgeConnectLink('<body></body>')
-    expect(injectEdgeConnectLink(once)).toBe(once)
-  })
-
-  it('leaves a document with no body element alone rather than throwing', () => {
-    expect(injectEdgeConnectLink('not html at all')).toBe('not html at all')
-  })
-
-  it('styles itself from the harness theme tokens, with a fallback for first paint', () => {
-    expect(injectEdgeConnectLink('<body></body>')).toContain('var(--dsw-alias-bg-layer-2, #fff)')
-  })
-
-  it('needs no script — the relative href is answered by the redirect route', () => {
-    expect(injectEdgeConnectLink('<body></body>')).not.toContain('<script')
   })
 })
 

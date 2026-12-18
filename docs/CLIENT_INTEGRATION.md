@@ -175,23 +175,6 @@ A code that was already used, has expired, was never issued, or whose device was
 - **Expected 403s under `loopback-only`.** The harness's own web client asks for `credentials/describe` while it boots, and Edge Connect refuses that for every remote client under `loopback-only`. The page still loads and connects; only the features that read credentials go without. Don't treat those 403s as "pair again": only a 403 on the app's own bearer calls means that.
 - **Origin.** The cookie belongs to the host the WebView loaded. Keep the WebView on that one origin and block navigation anywhere else.
 
-### Hiding the Edge Connect link
-
-Edge Connect adds a small **Edge Connect** link to the bottom-right corner of the harness UI. An embedding page hides it by marking its `<html>` element with `data-dsh-edge-connect-badge="off"`. Do it from a document-start script (`WebViewCompat.addDocumentStartJavaScript`) so the link never paints:
-
-```js
-(function () {
-  function mark() { document.documentElement.setAttribute('data-dsh-edge-connect-badge', 'off') }
-  if (document.documentElement) { mark(); return }
-  // Some document-start hooks run before the parser has made <html>.
-  new MutationObserver(function (_, observer) {
-    if (document.documentElement) { mark(); observer.disconnect() }
-  }).observe(document, { childList: true })
-})()
-```
-
-The fallback matters: in desktop Chromium, a document-start script injected through DevTools ran before `<html>` existed. Edge Connect serves the same page either way; this is a stylesheet rule, not a different response.
-
 ### Plugin item targets (`ui-sync`)
 
 The `dsh-ui-sync` companion keeps where each web plugin item shows in the settings namespace `ui-sync`. Both the WebView page and the app can read and write it, through the harness's own settings calls on Edge Connect:
@@ -258,4 +241,4 @@ The advertised port is the main listener's. An app that browses for this service
 - [ ] mDNS browse for `_dsh._tcp`, with a subnet scan as the fallback
 - [ ] For a WebView: a fresh `POST /edge-connect/session/open` code each time it's created, loaded with `loadUrl`
 - [ ] For a WebView: a navigation to `/edge-connect/login` caught and answered with a new handoff
-- [ ] For a WebView: `data-dsh-edge-connect-badge="off"` set at document start, navigation kept to Edge Connect's origin
+- [ ] For a WebView: navigation kept to Edge Connect's origin

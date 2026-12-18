@@ -29,7 +29,6 @@ import type {} from '@deepseek-ai/dsh-host-webserver'
 import { Authenticator } from './auth/index.ts'
 import { resolveCloudflareTunnel } from './cloudflare.ts'
 import { assertCoherent, Config, plainConfig, type ConfigSchema } from './config.ts'
-import { injectEdgeConnectLink } from './badge.ts'
 import { assertTrustedAuthority, isLoopbackAddress, localAddresses, edgeConnectAuthorities } from './fence.ts'
 import { HarnessSessionResolver } from './harness-session.ts'
 import { harnessOriginAction } from './harness-origin.ts'
@@ -99,21 +98,13 @@ export function apply(ctx: Context, config: ConfigSchema): void {
 
   const log = loggerFor(ctx)
 
-  const cloudflareTunnel = resolveCloudflareTunnel(initial.cloudflareTunnel)
-  if (initial.cloudflareTunnel.enabled) {
-    if (!cloudflareTunnel.ready) {
-      log.warn(
-        'cloudflared tunnel is enabled, but cloudflared, its config file, or the tunnel name was not found; '
-        + 'Edge Connect itself keeps running and the Plugins page shows the setup instructions.',
-      )
-    } else {
-      ctx.effect(() => {
-        const tunnel = new CloudflareTunnelSupervisor(cloudflareTunnel, log)
-        tunnel.start()
-        return async () => { await tunnel.stop() }
-      }, 'dsh-edge-connect: cloudflare tunnel')
-    }
-  }
+  ctx.effect(() => {
+    const tunnel = new TunnelController(log)
+    const read = (): Config => plainConfig(config)
+    followSettings(ctx, () => { tunnel.apply(read().cloudflareTunnel) })
+    tunnel.apply(read().cloudflareTunnel)
+    return async () => { await tunnel.stop() }
+  }, 'dsh-edge-connect: cloudflare tunnel')
 
   ctx.effect(() => {
     const supervisor = new Supervisor(ctx, log)
@@ -229,6 +220,65 @@ class Supervisor {
    * Stop for good.
    * @returns resolution once the last transition has settled and the listeners are closed.
    */
+  async stop(): Promise<void> {
+    this.#generation += 1
+    await this.#chain
+    await this.#running?.stop()
+    this.#running = undefined
+  }
+}
+
+/**
+ * Keeps the optional cloudflared child in step with live tunnel settings.
+ *
+ * The tunnel fields are editable from the Settings panel, so they are volatile
+ * handles. Each change rebuilds the resolved tunnel and serializes the stop/start
+ * transition, just like the listener supervisor does.
+ */
+class TunnelController {
+  #running: CloudflareTunnelSupervisor | undefined
+  #generation = 0
+  #chain: Promise<void> = Promise.resolve()
+  #applied: string | undefined
+
+  constructor(private readonly log: { info: (message: string) => void, warn: (message: string) => void }) {}
+
+  /**
+   * Apply one tunnel configuration snapshot.
+   * @param config - live cloudflareTunnel settings.
+   */
+  apply(config: Config['cloudflareTunnel']): void {
+    const resolved = resolveCloudflareTunnel(config)
+    const fingerprint = JSON.stringify({
+      enabled: resolved.enabled,
+      ready: resolved.ready,
+      executable: resolved.executable,
+      configPath: resolved.configPath,
+      tunnel: resolved.tunnelName,
+    })
+    if (fingerprint === this.#applied) return
+    this.#applied = fingerprint
+    const mine = ++this.#generation
+    this.#chain = this.#chain.then(async () => {
+      if (mine !== this.#generation) return
+      await this.#running?.stop()
+      this.#running = undefined
+      if (mine !== this.#generation) return
+      if (!resolved.enabled) return
+      if (!resolved.ready) {
+        this.log.warn(
+          'cloudflared tunnel is enabled, but cloudflared, its config file, or the tunnel name was not found; '
+          + 'Edge Connect itself keeps running and the Settings → Edge Connect page shows the setup instructions.',
+        )
+        return
+      }
+      const tunnel = new CloudflareTunnelSupervisor(resolved, this.log)
+      tunnel.start()
+      this.#running = tunnel
+    }, () => undefined)
+  }
+
+  /** Stop and prevent any further restarts. */
   async stop(): Promise<void> {
     this.#generation += 1
     await this.#chain
@@ -405,13 +455,12 @@ async function start(
         log.warn(`failed to answer ${path} on the harness origin: ${String(error)}`)
         if (!res.headersSent) {
           res.writeHead(500, { 'content-type': 'text/plain; charset=utf-8' })
-        res.end('Edge Connect error')
+          res.end('Edge Connect error')
         }
       })
     },
   }
   const unroute = ctx.webServer.register(edgeConnectRoute)
-  const untap = config.uiLink ? ctx.webServer.tapIndex(injectEdgeConnectLink) : () => undefined
   // Unconditional, and inert wherever it is not needed: the shim defines
   // nothing when the real `crypto.randomUUID` is there, which is every TLS
   // deployment and the harness's own loopback port. Gating it on the
@@ -453,7 +502,6 @@ async function start(
     stop: async () => {
       unroute()
       untapShim()
-      untap()
       await unadvertise()
       await compat?.close()
       await primary.close()

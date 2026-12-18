@@ -68,7 +68,7 @@ Any change to the fence, the credential classes, or the privileged-method list n
 
 ## Two settings-page traps
 
-The settings page on harness 0.1.7 and later fails silently in two ways. If Edge Connect works but has no Configure page, check these first:
+The settings page on harness 0.1.7 and later fails silently in two ways. If Edge Connect works but has no Settings → Edge Connect page, check these first:
 
 - The settings namespace is the loader entry id (`edge-connect`). If the plugin's schema isn't on the default export, it gets no namespace at all, and nothing is logged.
 - Form fields need `.volatile()`. A schema without any volatile fields produces no settings page, not an empty one. See the comment on `Config` in `src/config.ts`.

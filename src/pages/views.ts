@@ -391,7 +391,7 @@ export function computersPage(options: {
       : '',
     options.enabled
       ? ''
-      : '<div class="notice warn">Linking computers is turned off in Edge Connect\'s settings. Turn on <strong>Link with other computers</strong> under Plugins → dsh-edge-connect → Configure.</div>',
+      : '<div class="notice warn">Linking computers is turned off in Edge Connect\'s settings. Turn on <strong>Link with other computers</strong> under Settings → Edge Connect.</div>',
   ].join('\n  ')
 
   const addresses = options.origins.length === 0

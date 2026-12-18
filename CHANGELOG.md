@@ -18,6 +18,12 @@ variables, cookies, row id, settings namespace, or state directory.
   names.
 - The default state directory is `~/.dsh/edge-connect`.
 - Client components and internal identifiers use Edge Connect names.
+- Configuration moved to **Settings → Edge Connect**, like the session-manager
+  plugin. The sidebar button and in-page corner link were removed, along with
+  the old `uiLink` setting.
+- Cloudflare tunnel settings, public hostnames, trusted hosts, and the
+  certificate-pin withholding switch are editable from the Settings page and
+  apply live.
 - Repository moved to https://github.com/agentic-os-labs/dsh-edge-connect.
 - README and documentation updated for the new name and repository.
 

@@ -43,7 +43,9 @@ const FORM_FIELDS = [
   'uiSyncSettings',
   'extraProxyPaths',
   'proxyTimeoutMs',
-  'uiLink',
+  'compat',
+  'withholdFingerprint',
+  'cloudflareTunnel',
   'mdns',
   'mdnsName',
 ]
@@ -77,7 +79,7 @@ describe('the settings-card contract', () => {
     for (const field of FORM_FIELDS) {
       const value = resolved[field]
       const isHandle = typeof (value as { get?: unknown })?.get === 'function'
-      const nestedHandles = field === 'compat'
+      const nestedHandles = (field === 'compat' || field === 'cloudflareTunnel')
         && Object.values(value as Record<string, unknown>)
           .every(leaf => typeof (leaf as { get?: unknown })?.get === 'function')
       expect(isHandle || nestedHandles, `${field} must be .volatile()`).toBe(true)
@@ -96,7 +98,7 @@ describe('the settings-card contract', () => {
       const value = resolved[field]
       const isHandle = typeof (value as { get?: unknown })?.get === 'function'
       // `compat` is a nested object whose leaves are handles.
-      const nestedIsHandles = field === 'compat'
+      const nestedIsHandles = field === 'compat' || field === 'cloudflareTunnel'
         ? Object.values(value as Record<string, unknown>)
           .every(leaf => typeof (leaf as { get?: unknown })?.get === 'function')
         : false

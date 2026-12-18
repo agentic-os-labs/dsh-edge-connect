@@ -1,6 +1,5 @@
 /**
- * Edge Connect's browser half: the configuration page of its row on the
- * harness's Plugins page.
+ * Edge Connect's browser half: its page in the harness Settings panel.
  *
  * Deliberately small. The page is the only thing this bundle contributes, and
  * everything operational — pairing, the device list, the certificate pin, the
@@ -14,14 +13,11 @@
  * - The client service is `configForms`. The 0.1.5 service, `settingsScope`,
  *   exists in no current client, and a bundle that injects it never applies —
  *   which also holds the whole web boot on a pending entry.
- * - The page registers into `plugins.row.config`, the seat the Plugins page
- *   gives a row a bundle declares: Edge Connect's row on the `dsh-edge-connect` page
- *   gains a configure control that opens this form. `plugins.item` is the
- *   official plugins' list, and the 0.1.5 seat, `settings.plugin.item`, is
- *   gone.
- * - The form is keyed by the **Host entry id** (`Edge Connect`) — the row id this
- *   bundle's patch declares, which the settings plane also serves as the
- *   namespace. The slot key is that row id prefixed with the package name.
+ * - The page registers into `settings.section`, the list the harness Settings
+ *   panel renders. The session-manager plugin uses the same seat.
+ * - The form is keyed by the **Host entry id** (`edge-connect`) — the row id
+ *   this bundle's patch declares, which the settings plane also serves as the
+ *   namespace.
  *
  * The client context is declared structurally rather than imported from the
  * harness's client packages: this plugin is installed beside a harness it does
@@ -38,41 +34,14 @@
  * @module dsh-edge-connect/client
  */
 
-import { SettingsFormModel, type SettingsFormScope } from '@deepseek-ai/dsh-client-ui-primitives'
-import { EdgeConnectCard, type EdgeConnectCardState, type EdgeConnectValue } from './EdgeConnectCard.tsx'
-import { EdgeConnectFooterAction } from './EdgeConnectFooterAction.tsx'
-
-/** Package name; the Plugins page lists this bundle under it. */
-const PACKAGE_NAME = 'dsh-edge-connect'
+import { SettingsFormModel, type SettingsFormPathOp, type SettingsFormScope } from '@deepseek-ai/dsh-client-ui-primitives'
+import { createEdgeConnectSettingsPage, type EdgeConnectCardState, type EdgeConnectValue } from './EdgeConnectCard.tsx'
 
 /** Namespace the node half's row declares; the join key between the two halves. */
 const EDGE_NAMESPACE = 'edge-connect'
 
-/** Slot the Plugins page dispatches for one row's configuration page. */
-const CARD_SLOT = 'plugins.row.config'
-
-/**
- * Slot at the sidebar foot, rendered directly above the account launcher.
- *
- * The account popover itself has no seat in harness 0.2.1 — its rows are a
- * hardcoded list in `@deepseek-ai/dsh-client-ui-settings-account` — so this is
- * the supported place to put Edge Connect one click from that menu. See
- * `EdgeConnectFooterAction.tsx`.
- */
-const FOOTER_SLOT = 'sidebar.footer.action'
-
-/**
- * Edge Connect page the sidebar action opens, relative to whatever served it.
- *
- * The host half serves `/edge-connect` on the harness's own web server as well as on
- * its listener, so a relative navigation works from every page that loads this
- * bundle: the desktop window (a `dsh-app:` page proxied to the harness), a
- * browser on the machine, and a phone already viewing through Edge Connect.
- */
-const EDGE_PAGES_PATH = '/edge-connect/devices'
-
-/** The cell this page occupies: `<package name>#<row id>`, as the Plugins page keys rows. */
-const ROW_KEY = `${PACKAGE_NAME}#${EDGE_NAMESPACE}`
+/** Settings panel slot; the session-manager plugin uses this same seat. */
+const SETTINGS_SECTION_SLOT = 'settings.section'
 
 /** The write one field's staged text performs, mirroring the primitives' `SettingsFieldWrite`. */
 type FieldWrite = { kind: 'set', value: unknown } | { kind: 'clear' }
@@ -140,6 +109,18 @@ function booleanField(field: string): EdgeConnectFieldSpec {
   }
 }
 
+/** A comma- or newline-separated string-list field. */
+function listField(field: string): EdgeConnectFieldSpec {
+  return {
+    field,
+    format: value => (Array.isArray(value) ? value.join(', ') : ''),
+    parse: (text) => {
+      const values = [...new Set(text.split(/[\n,]+/).map(part => part.trim()).filter(Boolean))]
+      return values.length === 0 ? { kind: 'clear' } : { kind: 'set', value: values }
+    },
+  }
+}
+
 /**
  * Every field the page stages, in the order a person reasons about them.
  *
@@ -155,9 +136,16 @@ const FIELD_SPECS: readonly EdgeConnectFieldSpec[] = [
   numberField('peerTimeoutMs'),
   choiceField('privilegedMethods', ['allow-authenticated', 'loopback-only']),
   booleanField('uiSyncSettings'),
-  booleanField('uiLink'),
   booleanField('mdns'),
   booleanField('peersEnabled'),
+  listField('publicHostnames'),
+  listField('trustedHosts'),
+  booleanField('withholdFingerprint'),
+  booleanField('cloudflareTunnelEnabled'),
+  textField('cloudflareTunnelExecutable'),
+  textField('cloudflareTunnelConfigPath'),
+  textField('cloudflareTunnelTunnel'),
+  textField('cloudflareTunnelHostname'),
 ]
 
 /** The writes one page's slot entry injects. */
@@ -177,6 +165,66 @@ interface EdgeConnectCardStore {
 /** The shared configuration form for one Host entry, as `ctx.configForms.get` returns it. */
 type ConfigFormLike = SettingsFormScope<EdgeConnectValue>
 
+/** Flat form fields backed by leaves of the nested `cloudflareTunnel` config. */
+const FLAT_NESTED_FIELDS: Readonly<Record<string, readonly string[]>> = {
+  cloudflareTunnelEnabled: ['cloudflareTunnel', 'enabled'],
+  cloudflareTunnelExecutable: ['cloudflareTunnel', 'executable'],
+  cloudflareTunnelConfigPath: ['cloudflareTunnel', 'configPath'],
+  cloudflareTunnelTunnel: ['cloudflareTunnel', 'tunnel'],
+  cloudflareTunnelHostname: ['cloudflareTunnel', 'hostname'],
+}
+
+/** Read one nested value, reporting whether the property exists at all. */
+function readNested(source: unknown, path: readonly string[]): { found: boolean, value?: unknown } {
+  let current: unknown = source
+  for (const key of path) {
+    if (current === null || typeof current !== 'object') return { found: false }
+    if (!Object.prototype.hasOwnProperty.call(current, key)) return { found: false }
+    current = (current as Record<string, unknown>)[key]
+  }
+  return { found: true, value: current }
+}
+
+/** Add flat aliases for nested leaves without changing the nested object itself. */
+function flattenLayer(layer: unknown): unknown {
+  if (layer === null || typeof layer !== 'object' || Array.isArray(layer)) return layer
+  const output = { ...(layer as Record<string, unknown>) }
+  for (const [field, path] of Object.entries(FLAT_NESTED_FIELDS)) {
+    const nested = readNested(layer, path)
+    if (nested.found) output[field] = nested.value
+  }
+  return output
+}
+
+/**
+ * Present the Host's nested tunnel settings as flat form fields.
+ *
+ * The shared form model always writes `path: [field]`; describing the tunnel
+ * controls as flat fields and translating the one write path keeps the nested
+ * config shape on disk while giving the Settings page ordinary controls.
+ */
+function flatFormScope(scope: ConfigFormLike): ConfigFormLike {
+  const toNestedOp = (op: SettingsFormPathOp): SettingsFormPathOp => {
+    if (op.path.length !== 1) return op
+    const field = op.path[0]
+    const path = field === undefined ? undefined : FLAT_NESTED_FIELDS[field]
+    return path === undefined ? op : { ...op, path } as SettingsFormPathOp
+  }
+  return {
+    getSnapshot: () => {
+      const snapshot = scope.getSnapshot()
+      return {
+        ...snapshot,
+        value: flattenLayer(snapshot.value) as EdgeConnectValue | undefined,
+        base: flattenLayer(snapshot.base),
+        user: flattenLayer(snapshot.user),
+      }
+    },
+    subscribe: listener => scope.subscribe(listener),
+    mutate: (ops, expectedRevision) => scope.mutate(ops.map(toNestedOp), expectedRevision),
+  }
+}
+
 /** The slice of the client context this plugin uses. */
 interface EdgeConnectClientContext {
   configForms: {
@@ -190,10 +238,12 @@ interface EdgeConnectClientContext {
     inject: (name: string, register: () => () => void) => () => void
     register: (spec: {
       name: string
-      /** Row cell key, for list slots whose rows own a configuration page (`plugins.row.config`). */
+      /** Row cell key, for list slots whose rows own a configuration page. */
       key?: string
-      /** Entry id, for the ordinary list seats (`sidebar.footer.action`). */
+      /** Entry id, for list seats such as `settings.section`. */
       id?: string
+      /** Visible navigation label for a settings section. */
+      label?: string | (() => string)
       /** Position among the seat's other entries. */
       order?: number
       inject?: () => object
@@ -215,47 +265,24 @@ export function apply(ctx: EdgeConnectClientContext): void {
   // person is still typing.
   const section = ctx.configForms.get(EDGE_NAMESPACE)
   const controller = new EdgeConnectCardController(section)
+  const settingsPage = createEdgeConnectSettingsPage(controller.inject())
   ctx.effect(() => () => { controller.dispose() }, 'dsh-edge-connect: settings form subscription')
   // `whileServed` ties the page to the Host: it registers once the describe
   // mirror carries the namespace and disposes when it stops, so a deployment
-  // whose Edge Connect row is disabled shows no configure control at all, and a
+  // whose Edge Connect row is disabled shows no settings page at all, and a
   // remote browser — served no namespaces — none either. `slots.inject` waits
-  // for the Plugins page to declare its slot, since apply order between
+  // for the Settings panel to declare its slot, since apply order between
   // plugins is unconstrained.
   ctx.effect(
-    () => ctx.configForms.whileServed([EDGE_NAMESPACE], () => ctx.slots.inject(CARD_SLOT, () => ctx.slots.register({
-      name: CARD_SLOT,
-      key: ROW_KEY,
+    () => ctx.configForms.whileServed([EDGE_NAMESPACE], () => ctx.slots.inject(SETTINGS_SECTION_SLOT, () => ctx.slots.register({
+      name: SETTINGS_SECTION_SLOT,
+      id: EDGE_NAMESPACE,
+      order: 35,
+      label: 'Edge Connect',
       inject: () => controller.inject(),
-    }, EdgeConnectCard))),
+    }, settingsPage))),
     'dsh-edge-connect: settings page',
   )
-  // The sidebar action is unconditional: unlike the settings page it is as
-  // useful to a paired phone as to this machine, and it needs no namespace to
-  // find Edge Connect. `slots.inject` waits for the sidebar to declare the seat,
-  // so install order against the shell does not matter.
-  ctx.effect(
-    () => ctx.slots.inject(FOOTER_SLOT, () => ctx.slots.register({
-      name: FOOTER_SLOT,
-      id: EDGE_NAMESPACE,
-      order: 100,
-      inject: () => ({ open: openEdgeConnectPages }),
-    }, EdgeConnectFooterAction)),
-    'dsh-edge-connect: sidebar action',
-  )
-}
-
-/**
- * Change the page to Edge Connect's own, in this window.
- *
- * In place is the point: the host half serves these pages on the harness origin
- * too, so the desktop app's window shows them inside the app rather than
- * handing off to a browser. It is also the only safe navigation — Edge Connect's
- * listener carries a self-signed certificate that the desktop shell cannot load,
- * and a failed main-frame navigation there is fatal.
- */
-function openEdgeConnectPages(): void {
-  window.location.assign(EDGE_PAGES_PATH)
 }
 
 /**
@@ -275,8 +302,8 @@ class EdgeConnectCardController {
    * @param scope - the shared configuration form for Edge Connect entry.
    */
   constructor(scope: ConfigFormLike) {
-    this.#scope = scope
-    this.#form = new SettingsFormModel<EdgeConnectValue>(scope, [...FIELD_SPECS])
+    this.#scope = flatFormScope(scope)
+    this.#form = new SettingsFormModel<EdgeConnectValue>(this.#scope, [...FIELD_SPECS])
     // `bind` builds the store the component subscribes to and keeps it fed
     // from both the scope and the drafts, so it has to exist before the first
     // `inject()` hands it out.
@@ -299,9 +326,16 @@ class EdgeConnectCardController {
       peerTimeoutMs: this.#form.field('peerTimeoutMs'),
       privilegedMethods: this.#form.field('privilegedMethods'),
       uiSyncSettings: this.#form.field('uiSyncSettings'),
-      uiLink: this.#form.field('uiLink'),
       mdns: this.#form.field('mdns'),
       peersEnabled: this.#form.field('peersEnabled'),
+      publicHostnames: this.#form.field('publicHostnames'),
+      trustedHosts: this.#form.field('trustedHosts'),
+      withholdFingerprint: this.#form.field('withholdFingerprint'),
+      cloudflareTunnelEnabled: this.#form.field('cloudflareTunnelEnabled'),
+      cloudflareTunnelExecutable: this.#form.field('cloudflareTunnelExecutable'),
+      cloudflareTunnelConfigPath: this.#form.field('cloudflareTunnelConfigPath'),
+      cloudflareTunnelTunnel: this.#form.field('cloudflareTunnelTunnel'),
+      cloudflareTunnelHostname: this.#form.field('cloudflareTunnelHostname'),
     }
   }
 
@@ -309,7 +343,7 @@ class EdgeConnectCardController {
    * Build the face the page's slot entry injects.
    * @returns the bound snapshot hook plus the form's edit, reset, save, and discard actions.
    */
-  inject(): { hooks: Record<string, EdgeConnectCardStore> } & EdgeConnectCardActions {
+  inject(): { hooks: { edgeConnectCard: EdgeConnectCardStore } } & EdgeConnectCardActions {
     return {
       hooks: { edgeConnectCard: this.#store },
       ...this.#form.actions(),

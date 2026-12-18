@@ -6,17 +6,17 @@ Edge Connect works out of the box. Come here when you want a different port, you
 
 | Way | Good for | Where |
 |---|---|---|
-| Settings page | Everyday changes | **Plugins → dsh-edge-connect → Configure**, on the machine running the harness |
+| Settings page | Everyday changes | **Settings → Edge Connect**, on the machine running the harness |
 | Environment variables | One run only | `DSH_EDGE_CONNECT_PORT=8443 dsh web` |
-| Config file | Anything permanent | A `edge-connect` row in `~/.dsh/profiles/web/cordis.patch.yml` |
+| Config file | Anything permanent | An `edge-connect` row in `~/.dsh/profiles/web/cordis.patch.yml` |
 
 There are no `--edge-connect-*` command-line flags, and there can't be. The harness web app owns the command line and rejects any option it doesn't know, so `dsh web --edge-connect-anything` fails before any plugin loads.
 
 ## The settings page
 
-Go to **Plugins → dsh-edge-connect**, then press **Configure** on the `edge-connect` row. The page has the listen address and port, the upstream timeout and rate limit, and switches for remote configuration access, the corner link, and mDNS. Edits are staged until you press **Save**. Saving restarts Edge Connect's listeners in place, which drops any connections in flight, but the harness keeps running.
+Go to **Settings → Edge Connect**. The page has the listen address and port, the upstream timeout and rate limit, the public hostnames and trusted hosts, the Cloudflare tunnel controls (enable, executable, config path, tunnel name, and hostname), and switches for remote configuration access, local-network announcement, computer linking, the phone add-on placement exception, and withholding the certificate pin. Edits are staged until you press **Save**. Saving restarts Edge Connect's listeners in place, which drops any connections in flight, but the harness keeps running.
 
-This page only appears on the machine running the harness. Edge Connect doesn't choose that: the harness only offers settings to a browser on loopback, and decides by looking at the page's own address. A phone never sees a Configure button.
+This page only appears on the machine running the harness. Edge Connect doesn't choose that: the harness only offers settings to a browser on loopback, and decides by looking at the page's own address. A phone never sees the Edge Connect settings page.
 
 Everything you need from a phone lives on Edge Connect's own pages instead. They work from any device, even before you've signed in:
 
@@ -28,7 +28,7 @@ Everything you need from a phone lives on Edge Connect's own pages instead. They
 | `/edge-connect/password` | Setting or changing the password |
 | `/edge-connect/health` | A health check that needs no sign-in |
 
-The **Edge Connect** action at the sidebar foot, beside the account menu, changes the window to these pages — in place, with a link back to the harness. So does the **Edge Connect** link in the bottom-right corner of the harness UI: Edge Connect also serves its pages on the harness's own origin, so both paths work there instead of dead-ending in the chat. Set `uiLink: false` to hide the corner link.
+The settings page also links to pairing, paired devices, computers, and the password page. Those pages live on Edge Connect's own listener, so they work from any device and before sign-in.
 
 ## Environment variables
 
@@ -103,7 +103,12 @@ Changes to this file apply without a restart. Installing or removing the plugin 
 | `compat.addressGrants` | `true` | The bridge for DSH Mobile 0.5.0 to 0.7.0, which lets a device in by its network address. |
 | `compat.addressGrantTtlMs` | 1 day | How long an address stays trusted. |
 | `compat.plainPort` | `0` (off) | A plain HTTP listener for apps that can't use HTTPS. It accepts device tokens too, so it keeps working after you turn address grants off. |
-| `uiLink` | `true` | Show the **Edge Connect** link in the harness web UI. |
+| `withholdFingerprint` | `false` | Omit the self-signed pin from pairing JSON when a TLS-terminating proxy such as Cloudflare is in front. |
+| `cloudflareTunnel.enabled` | `false` | Start and supervise `cloudflared` from Edge Connect. |
+| `cloudflareTunnel.executable` | auto-detect | Path to `cloudflared.exe`. |
+| `cloudflareTunnel.configPath` | auto-detect | Path to the Cloudflare tunnel `config.yml`. |
+| `cloudflareTunnel.tunnel` | from config | Tunnel name or UUID. |
+| `cloudflareTunnel.hostname` | from config | Public hostname shown on the settings page. |
 | `mdns` | `true` | Advertise Edge Connect on your network as `_dsh._tcp`. |
 | `mdnsName` | from your hostname | The name used in the mDNS advertisement. |
 

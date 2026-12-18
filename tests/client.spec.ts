@@ -2,8 +2,8 @@
  * The browser half's registration and form, driven against the harness's own
  * `SettingsFormModel` rather than a stand-in.
  *
- * What this pins is the failure that leaves no trace but an empty error box on
- * the Plugins page: a control that stages a field the form model has no spec
+ * What this pins is the failure that leaves no trace but an empty error box in
+ * the settings form: a control that stages a field the form model has no spec
  * for throws on the next projection, and takes the whole page down with it.
  */
 import { describe, expect, it, vi } from 'vitest'
@@ -56,7 +56,16 @@ const SECTION = {
   proxyTimeoutMs: 120_000,
   rateLimitPerMinute: 600,
   privilegedMethods: 'allow-authenticated',
-  uiLink: true,
+  publicHostnames: [],
+  trustedHosts: [],
+  withholdFingerprint: false,
+  cloudflareTunnel: {
+    enabled: false,
+    executable: '',
+    configPath: '',
+    tunnel: '',
+    hostname: '',
+  },
   mdns: true,
   tls: 'self-signed',
 }
@@ -87,7 +96,7 @@ function mount() {
   const { scope, writes } = formScope()
   const served: string[][] = []
   const registered: {
-    spec: { name: string, key?: string, id?: string, order?: number, inject?: () => object }
+    spec: { name: string, key?: string, id?: string, label?: string | (() => string), order?: number, inject?: () => object }
     component: unknown
   }[] = []
   const ctx = {
@@ -104,7 +113,7 @@ function mount() {
     slots: {
       inject: (_name: string, register: () => () => void) => register(),
       register: (
-        spec: { name: string, key?: string, id?: string, order?: number, inject?: () => object },
+        spec: { name: string, key?: string, id?: string, label?: string | (() => string), order?: number, inject?: () => object },
         component: unknown,
       ) => {
         registered.push({ spec, component })
@@ -117,11 +126,11 @@ function mount() {
   return { served, registered, writes }
 }
 
-/** The Plugins row's configuration page, or a failure naming what was registered instead. */
-function cardOf(registered: { spec: { name: string } }[]) {
-  const card = registered.find(entry => entry.spec.name === 'plugins.row.config')
-  expect(card, `cards registered: ${registered.map(entry => entry.spec.name).join(', ')}`).toBeDefined()
-  return card as { spec: { name: string, key?: string, inject?: () => object } }
+/** The Settings page, or a failure naming what was registered instead. */
+function sectionOf(registered: { spec: { name: string } }[]) {
+  const section = registered.find(entry => entry.spec.name === 'settings.section')
+  expect(section, `sections registered: ${registered.map(entry => entry.spec.name).join(', ')}`).toBeDefined()
+  return section as { spec: { name: string, id?: string, label?: string | (() => string), inject?: () => object } }
 }
 
 interface Face {
@@ -135,44 +144,38 @@ describe('the browser half', () => {
     expect(inject).toEqual(['slots', 'configForms'])
   })
 
-  it('registers Edge Connect row\'s configuration page while the Host serves the namespace', () => {
+  it('registers the Edge Connect settings page while the Host serves the namespace', () => {
     const { served, registered } = mount()
     expect(served).toEqual([['edge-connect']])
-    expect(cardOf(registered).spec.key).toBe('dsh-edge-connect#edge-connect')
+    const section = sectionOf(registered)
+    expect(section.spec.id).toBe('edge-connect')
+    expect(section.spec.label).toBe('Edge Connect')
   })
 
-  it('registers a EdgeConnect action at the sidebar foot, one click from the account menu', () => {
+  it('does not add a sidebar action or a Plugins row configuration page', () => {
     const { registered } = mount()
-    const action = registered.find(entry => entry.spec.name === 'sidebar.footer.action')
-    expect(action).toBeDefined()
-    // The account popover itself has no seat, so this is the supported neighbour.
-    expect(action?.spec.id).toBe('edge-connect')
-    expect(action?.spec.order).toBe(100)
-    const face = action?.spec.inject?.() as { open?: unknown }
-    expect(typeof face.open).toBe('function')
+    expect(registered.some(entry => entry.spec.name === 'sidebar.footer.action')).toBe(false)
+    expect(registered.some(entry => entry.spec.name === 'plugins.row.config')).toBe(false)
   })
 
   it('stages every switch the page renders, and saves it as the schema\'s own type', async () => {
     const { registered, writes } = mount()
-    const face = cardOf(registered).spec.inject?.() as Face
+    const face = sectionOf(registered).spec.inject?.() as Face
     const store = face.hooks.edgeConnectCard
     // Each of these used to throw "plugin card has no field" on the next
     // projection, because the switches had no spec.
-    face.edit('uiLink', 'false')
     face.edit('mdns', 'false')
     face.edit('privilegedMethods', 'loopback-only')
     face.edit('uiSyncSettings', 'false')
     face.edit('port', '3450')
     const staged = store.getSnapshot()
     expect(staged.dirty).toBe(true)
-    expect((staged.uiLink as { text: string }).text).toBe('false')
     expect((staged.privilegedMethods as { text: string }).text).toBe('loopback-only')
     expect((staged.uiSyncSettings as { text: string }).text).toBe('false')
 
     face.save()
     await new Promise(resolve => setTimeout(resolve, 0))
     expect(writes).toEqual([[
-      { op: 'set', path: ['uiLink'], value: false },
       { op: 'set', path: ['mdns'], value: false },
       { op: 'set', path: ['privilegedMethods'], value: 'loopback-only' },
       { op: 'set', path: ['uiSyncSettings'], value: false },
@@ -182,11 +185,26 @@ describe('the browser half', () => {
 
   it('writes nothing for a switch set back to the value already stored', async () => {
     const { registered, writes } = mount()
-    const face = cardOf(registered).spec.inject?.() as Face
-    face.edit('uiLink', 'true')
+    const face = sectionOf(registered).spec.inject?.() as Face
+    face.edit('mdns', 'true')
     expect(face.hooks.edgeConnectCard.getSnapshot().dirty).toBe(false)
     face.save()
     await new Promise(resolve => setTimeout(resolve, 0))
     expect(writes).toEqual([])
+  })
+
+  it('writes nested tunnel settings through cloudflareTunnel and list fields as arrays', async () => {
+    const { registered, writes } = mount()
+    const face = sectionOf(registered).spec.inject?.() as Face
+    face.edit('cloudflareTunnelEnabled', 'true')
+    face.edit('cloudflareTunnelExecutable', 'C:/tools/cloudflared.exe')
+    face.edit('publicHostnames', 'dsh.example.com, alt.example.com')
+    face.save()
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(writes).toEqual([[
+      { op: 'set', path: ['cloudflareTunnel', 'enabled'], value: true },
+      { op: 'set', path: ['cloudflareTunnel', 'executable'], value: 'C:/tools/cloudflared.exe' },
+      { op: 'set', path: ['publicHostnames'], value: ['dsh.example.com', 'alt.example.com'] },
+    ]])
   })
 })

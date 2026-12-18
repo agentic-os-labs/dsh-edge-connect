@@ -67,6 +67,8 @@ ingress:
 
 Edge Connect still listens on port 3443. `withholdFingerprint: true` hides the self-signed pin from pairing JSON because Cloudflare terminates TLS.
 
+The same settings — Cloudflare tunnel enable, executable, config path, tunnel name, hostname, public hostnames, trusted hosts, and pin withholding — are editable from **Settings → Edge Connect**.
+
 ## Start using it
 
 1. Keep the harness on loopback. Remove any patch that binds it to `0.0.0.0`.
@@ -84,7 +86,7 @@ If `cloudflared` is running but the public URL returns 502, check that Edge Conn
 
 ## Configuration
 
-- Settings: **Plugins -> dsh-edge-connect -> Configure**.
+- Settings: **Settings -> Edge Connect**.
 - One run: environment variables such as `DSH_EDGE_CONNECT_PORT=8443`.
 - Permanent: the `edge-connect` row in the profile's `cordis.patch.yml`.
 

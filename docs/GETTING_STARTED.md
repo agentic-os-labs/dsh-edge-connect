@@ -161,7 +161,7 @@ Updating to 0.8.0 is the better fix.
 
 ## What's next
 
-- **Edge Connect settings** are at **Plugins → dsh-edge-connect → Configure** on the harness machine. Pairing, devices, and the password live on Edge Connect's own pages, which a small **Edge Connect** link in the corner of the harness UI opens when you are viewing it through Edge Connect. See [Configuration](CONFIGURATION.md) for the full list of options.
+- **Edge Connect settings** are at **Settings → Edge Connect** on the harness machine. Pairing, devices, and the password live on Edge Connect's own pages, which the settings page links to. See [Configuration](CONFIGURATION.md) for the full list of options.
 - **The certificate warning** goes away once you give Edge Connect a certificate your browser trusts. See [Certificates](CONFIGURATION.md#certificates).
 - **Reaching Edge Connect from outside your home network** takes a few extra precautions. See [Reaching Edge Connect from the internet](CONFIGURATION.md#reaching-edge-connect-from-the-internet).
 - **Something not working?** See [Troubleshooting](TROUBLESHOOTING.md).

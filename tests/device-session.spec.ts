@@ -19,7 +19,6 @@ import type { Duplex } from 'node:stream'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { Authenticator, DEVICE_COOKIE, SESSION_COOKIE } from '../src/auth/index.ts'
 import { HANDOFF_TTL_MS, HandoffCodes } from '../src/auth/handoff.ts'
-import { injectEdgeConnectLink } from '../src/badge.ts'
 import { Config, plainConfig, type Config as EdgeConnectConfig } from '../src/config.ts'
 import { filterDescribeAnswer, rebuildScopedRequest } from '../src/proxy/scoped-settings.ts'
 import { reachesScopedSettings, startListener, type EdgeConnectListener, type EdgeRuntime } from '../src/server.ts'
@@ -957,13 +956,5 @@ describe('handoff codes', () => {
     codes.revokeDevice('device-a')
     expect(codes.consume(mine, NOW + 1)).toBeUndefined()
     expect(codes.consume(theirs, NOW + 1)?.deviceId).toBe('device-b')
-  })
-})
-
-describe('the EdgeConnect link inside an embedding page', () => {
-  it('hides when the page marks its html element, and still needs no script', () => {
-    const injected = injectEdgeConnectLink('<!doctype html><html><body></body></html>')
-    expect(injected).toContain('html[data-dsh-edge-connect-badge="off"] #dsh-edge-connect-link { display: none !important; }')
-    expect(injected).not.toContain('<script')
   })
 })
