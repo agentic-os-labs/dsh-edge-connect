@@ -1,5 +1,5 @@
 /**
- * Linking two relays as computers.
+ * Linking two Edge Connect instances as computers.
  *
  * The direction that starts a link is the one whose operator holds the other
  * machine's pairing code. That caller:
@@ -104,9 +104,9 @@ function callFailure(error: unknown): string {
 /**
  * Accept a link claimed with this machine's pairing code.
  *
- * Answers JSON for the other relay's operator; the message never names the
+ * Answers JSON for the other Edge Connect's operator; the message never names the
  * code or whether it existed, which is the same rule device pairing follows.
- * @param context - the request's relay state.
+ * @param context - the request's Edge Connect state.
  * @param fields - the claimed code, the caller's name, origin, pin, and token.
  * @returns the status and body to send.
  */
@@ -115,15 +115,15 @@ export async function acceptLink(
   fields: Record<string, string>,
 ): Promise<PeerAnswer> {
   if (!context.config.peersEnabled) {
-    return { status: 404, body: { error: 'peers-disabled', message: 'Linking computers is turned off on this relay.' } }
+    return { status: 404, body: { error: 'peers-disabled', message: 'Linking computers is turned off on Edge Connect.' } }
   }
   if (context.fingerprint === undefined) {
-    return { status: 409, body: { error: 'tls-required', message: 'This relay is serving plaintext, so a link cannot be pinned.' } }
+    return { status: 409, body: { error: 'tls-required', message: 'Edge Connect is serving plaintext, so a link cannot be pinned.' } }
   }
   if (!context.origin.startsWith('https://') || isLoopbackOrigin(context.origin)) {
     return {
       status: 409,
-      body: { error: 'unreachable', message: 'This relay was reached on loopback. Link it through its network address instead.' },
+      body: { error: 'unreachable', message: 'Edge Connect was reached on loopback. Link it through its network address instead.' },
     }
   }
   const url = normalizePeerOrigin(fields.url ?? '')
@@ -165,9 +165,9 @@ export async function acceptLink(
 }
 
 /**
- * Link this relay to another one, using a code that relay issued.
- * @param context - this request's relay state.
- * @param input - the other relay's origin and code, and this PC's offered origin.
+ * Link Edge Connect to another one, using a code that Edge Connect issued.
+ * @param context - this request's Edge Connect state.
+ * @param input - the other Edge Connect's origin and code, and this PC's offered origin.
  * @returns success, or the sentence to show above the form.
  */
 export async function connectToPeer(
@@ -175,14 +175,14 @@ export async function connectToPeer(
   input: { readonly url: string, readonly code: string, readonly selfUrl: string, readonly pin?: string | undefined },
 ): Promise<{ readonly ok: true, readonly peer: PeerRecord } | { readonly ok: false, readonly error: string }> {
   if (!context.config.peersEnabled) {
-    return { ok: false, error: 'Linking computers is turned off in this relay\'s settings.' }
+    return { ok: false, error: 'Linking computers is turned off in Edge Connect\'s settings.' }
   }
   if (context.fingerprint === undefined) {
-    return { ok: false, error: 'This relay is serving plaintext. Linking needs TLS on both sides.' }
+    return { ok: false, error: 'Edge Connect is serving plaintext. Linking needs TLS on both sides.' }
   }
   const peerUrl = normalizePeerOrigin(input.url)
   if (peerUrl === undefined) {
-    return { ok: false, error: 'Enter the other PC\'s relay address as https://<address>:<port>.' }
+  return { ok: false, error: 'Enter the other PC\'s Edge Connect address as https://<address>:<port>.' }
   }
   const selfUrl = normalizePeerOrigin(input.selfUrl)
   if (selfUrl === undefined) {
@@ -220,7 +220,7 @@ export async function connectToPeer(
   }
   const parsed = parseObject(response.body)
   if (parsed === undefined) {
-    return { ok: false, error: 'The other PC answered something this relay does not understand.' }
+    return { ok: false, error: 'The other PC answered something Edge Connect does not understand.' }
   }
   const token = typeof parsed.token === 'string' ? parsed.token : ''
   const linkId = typeof parsed.linkId === 'string' ? parsed.linkId : ''
@@ -229,7 +229,7 @@ export async function connectToPeer(
   }
   const observed = response.fingerprint
   if (observed === undefined) {
-    return { ok: false, error: 'The other PC did not present a certificate this relay can pin.' }
+    return { ok: false, error: 'The other PC did not present a certificate Edge Connect can pin.' }
   }
   const reportedPin = typeof parsed.fingerprint === 'string' ? parsed.fingerprint : ''
   if (reportedPin !== '' && reportedPin !== observed) {
@@ -237,7 +237,7 @@ export async function connectToPeer(
   }
   const answerUrl = typeof parsed.url === 'string' ? normalizePeerOrigin(parsed.url) : undefined
   if (answerUrl === undefined) {
-    return { ok: false, error: 'The other PC answered without an address this relay can reach it at.' }
+    return { ok: false, error: 'The other PC answered without an address Edge Connect can reach it at.' }
   }
   const name = typeof parsed.name === 'string' && parsed.name.trim() !== '' ? parsed.name.trim() : 'PC'
   const peer = await context.auth.recordPeer({
@@ -258,7 +258,7 @@ export async function connectToPeer(
  * The probe is made while the page renders, not on a background timer: a
  * laptop that closed its lid shows offline on the next visit without keeping
  * a scheduler alive in the harness process.
- * @param context - this request's relay state.
+ * @param context - this request's Edge Connect state.
  * @returns one entry per link, newest first.
  */
 export async function listPeers(context: ComputersContext): Promise<PeerView[]> {
@@ -284,7 +284,7 @@ export async function listPeers(context: ComputersContext): Promise<PeerView[]> 
 
 /**
  * The URL the browser should follow to open one linked computer's harness.
- * @param context - this request's relay state.
+ * @param context - this request's Edge Connect state.
  * @param peerId - the link to open.
  * @returns the peer's own handoff URL, or a sentence to show instead.
  */
@@ -293,7 +293,7 @@ export async function requestOpen(
   peerId: string,
 ): Promise<{ readonly url: string } | { readonly error: string }> {
   if (!context.config.peersEnabled) {
-    return { error: 'Linking computers is turned off in this relay\'s settings.' }
+    return { error: 'Linking computers is turned off in Edge Connect\'s settings.' }
   }
   const peer = context.auth.peers.find(entry => entry.id === peerId)
   if (peer === undefined) {
@@ -319,7 +319,7 @@ export async function requestOpen(
   const reported = typeof reportedValue === 'string' ? reportedValue : ''
   const target = enterTarget(reported, peer.url)
   if (target === undefined) {
-    return { error: 'The other PC answered with a handoff address this relay does not trust.' }
+    return { error: 'The other PC answered with a handoff address Edge Connect does not trust.' }
   }
   await context.auth.touchPeer(peer.id, undefined, context.now)
   return { url: target }

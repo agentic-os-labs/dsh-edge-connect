@@ -1,9 +1,9 @@
 # dsh-edge-connect bundle layer.
 #
 # One row, and nothing else is touched. The harness webserver row keeps its
-# shipped loopback bind: the relay is a SECOND listener in front of it, so a
-# misconfigured or failed relay degrades to "unreachable", never to "open to
-# the network". The relay refuses to start if it finds the webserver already
+# shipped loopback bind: Edge Connect is a SECOND listener in front of it, so a
+# misconfigured or failed Edge Connect degrades to "unreachable", never to "open to
+# the network". Edge Connect refuses to start if it finds the webserver already
 # bound to 0.0.0.0.
 #
 # There is no `--edge-connect-*` command line, and there cannot be one: the surface

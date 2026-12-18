@@ -1,7 +1,7 @@
 /**
  * The plugin entry's two contracts with the harness that no listener test
  * reaches: what it refuses to stand in front of, and how a settings edit
- * reaches the running relay.
+ * reaches the running edgeConnect.
  */
 import { describe, expect, it } from 'vitest'
 import type { Context } from '@deepseek-ai/cordis'
@@ -18,11 +18,11 @@ function contextFronting(webServer: { host: string, port?: number, protocol?: st
   return {
     webServer: { port: 3080, ...webServer },
     get: () => undefined,
-    effect: () => { throw new Error('a refused harness must not get as far as starting the relay') },
+    effect: () => { throw new Error('a refused harness must not get as far as starting Edge Connect') },
   } as unknown as Context
 }
 
-describe('what the relay refuses to front', () => {
+describe('what Edge Connect refuses to front', () => {
   it('refuses a harness already listening on every interface', () => {
     expect(() => { apply(contextFronting({ host: '0.0.0.0' }), resolved()) }).toThrow(/bound to 0\.0\.0\.0/)
   })

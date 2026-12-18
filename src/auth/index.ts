@@ -58,7 +58,7 @@ export type Revocation =
   | { readonly kind: 'everyone' }
 
 /**
- * Headers a forwarding proxy stamps on the traffic it relays.
+ * Headers a forwarding proxy stamps on the traffic it forwards.
  *
  * Funnel, Serve, and Caddy always add `X-Forwarded-For`; nginx does in any
  * configuration written from its own documentation. A browser never sends any
@@ -125,7 +125,7 @@ export interface SignInSuccess {
 }
 
 /**
- * The relay's authentication state.
+ * Edge Connect's authentication state.
  *
  * Owns the in-memory token index, the pairing window, and the throttles; the
  * durable half lives in {@link EdgeConnectStore}.
@@ -133,7 +133,7 @@ export interface SignInSuccess {
 export class Authenticator {
   /** token hash → device id, rebuilt from the store on construction and on every mutation. */
   #tokenIndex = new Map<string, string>()
-  /** token hash → peer id, for tokens another relay presents to this one. */
+  /** token hash → peer id, for tokens another Edge Connect presents to this one. */
   #peerIndex = new Map<string, string>()
   readonly #throttle: Throttle
   readonly #revocationListeners = new Set<(revocation: Revocation) => void>()
@@ -256,7 +256,7 @@ export class Authenticator {
     }
 
     // Only a password subject is a sign-in. A signature alone is not enough:
-    // every cookie this relay mints is signed with the same key, so a device
+    // every cookie Edge Connect mints is signed with the same key, so a device
     // session's value moved under this name must verify as nothing rather
     // than seat a device in the operator's chair.
     const cookie = readCookie(request.headers.cookie, SESSION_COOKIE)
@@ -282,7 +282,7 @@ export class Authenticator {
       }
     }
 
-    // A grant recorded before the relay refused loopback and this machine's
+    // A grant recorded before Edge Connect refused loopback and this machine's
     // own addresses must not keep admitting what it no longer would issue.
     if (this.config.compat.addressGrants && isGrantableAddress(request.address)) {
       const grant = this.store.state.grants[request.address]
@@ -436,7 +436,7 @@ export class Authenticator {
    * Only the cross-PC open handoff calls this, after the request proved it is
    * a linked computer presenting its link token. The result is the same
    * password-subject session a sign-in would produce, so the harness and the
-   * relay treat it identically from then on.
+   * Edge Connect treat it identically from then on.
    * @param now - current epoch millis.
    * @returns the cookie to set and when it expires.
    */
@@ -502,15 +502,15 @@ export class Authenticator {
   /**
    * Accept a computer link claimed with the outstanding pairing code.
    *
-   * The caller is another relay's operator, holding a code this machine issued.
+   * The caller is another Edge Connect's operator, holding a code this machine issued.
    * It hands over the token it will accept calls on (`callbackToken`); this
-   * relay mints the token the peer presents here and returns it. Success
+   * Edge Connect mints the token the peer presents here and returns it. Success
    * consumes the code, exactly like device pairing.
    * @param options.code - the code as presented.
    * @param options.name - the peer's label.
    * @param options.url - the peer's reachable origin, already validated as https.
    * @param options.fingerprint - the peer's certificate pin, already validated.
-   * @param options.callbackToken - token this relay will present to the peer.
+   * @param options.callbackToken - token Edge Connect will present to the peer.
    * @param options.address - normalized source address, for the lockout counter.
    * @param now - current epoch millis.
    * @returns the recorded peer and the token its operator must keep, or the reason it failed.
@@ -547,7 +547,7 @@ export class Authenticator {
   }
 
   /**
-   * Record a link this relay initiated, after the peer accepted it.
+   * Record a link Edge Connect initiated, after the peer accepted it.
    * @param input - names and tokens already exchanged with the peer.
    * @param now - current epoch millis.
    * @returns the recorded peer.
@@ -593,7 +593,7 @@ export class Authenticator {
   /**
    * Record that a peer was reachable, from either direction.
    * @param peerId - the peer.
-   * @param address - source address of its call, when it called this relay.
+   * @param address - source address of its call, when it called Edge Connect.
    * @param now - current epoch millis.
    * @returns resolution once the record is durable.
    */

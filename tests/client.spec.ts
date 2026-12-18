@@ -49,7 +49,7 @@ vi.mock('@deepseek-ai/dsh-client-ui-primitives', async () => {
   return { SettingsFormModel, SettingsForm: () => null, SettingsValueField: () => null }
 })
 
-/** The relay section as the Host would serve it. */
+/** Edge Connect section as the Host would serve it. */
 const SECTION = {
   bind: '0.0.0.0',
   port: 3443,
@@ -125,7 +125,7 @@ function cardOf(registered: { spec: { name: string } }[]) {
 }
 
 interface Face {
-  hooks: { relayCard: { getSnapshot: () => Record<string, { text: string } | unknown> & { dirty: boolean } } }
+  hooks: { edgeConnectCard: { getSnapshot: () => Record<string, { text: string } | unknown> & { dirty: boolean } } }
   edit: (field: string, text: string) => void
   save: () => void
 }
@@ -135,7 +135,7 @@ describe('the browser half', () => {
     expect(inject).toEqual(['slots', 'configForms'])
   })
 
-  it('registers the relay row\'s configuration page while the Host serves the namespace', () => {
+  it('registers Edge Connect row\'s configuration page while the Host serves the namespace', () => {
     const { served, registered } = mount()
     expect(served).toEqual([['edge-connect']])
     expect(cardOf(registered).spec.key).toBe('dsh-edge-connect#edge-connect')
@@ -155,7 +155,7 @@ describe('the browser half', () => {
   it('stages every switch the page renders, and saves it as the schema\'s own type', async () => {
     const { registered, writes } = mount()
     const face = cardOf(registered).spec.inject?.() as Face
-    const store = face.hooks.relayCard
+    const store = face.hooks.edgeConnectCard
     // Each of these used to throw "plugin card has no field" on the next
     // projection, because the switches had no spec.
     face.edit('uiLink', 'false')
@@ -184,7 +184,7 @@ describe('the browser half', () => {
     const { registered, writes } = mount()
     const face = cardOf(registered).spec.inject?.() as Face
     face.edit('uiLink', 'true')
-    expect(face.hooks.relayCard.getSnapshot().dirty).toBe(false)
+    expect(face.hooks.edgeConnectCard.getSnapshot().dirty).toBe(false)
     face.save()
     await new Promise(resolve => setTimeout(resolve, 0))
     expect(writes).toEqual([])

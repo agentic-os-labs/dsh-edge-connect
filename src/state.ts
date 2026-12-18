@@ -1,10 +1,10 @@
 /**
- * Durable relay state: the signing key, the sign-in password hash, enrolled
+ * Durable Edge Connect state: the signing key, the sign-in password hash, enrolled
  * devices, and IP grants.
  *
  * This deliberately does NOT use `ctx.storageDomain`. Everything here is a
  * secret or a credential, and the domain layer's json backend publishes
- * world-readable files under a shared directory; the relay owns one file it
+ * world-readable files under a shared directory; Edge Connect owns one file it
  * creates at mode 0600 instead. It also keeps the plugin free of a zod
  * dependency and of a version pin on the storage packages, so one plugin build
  * runs against any harness that still has the services it injects.
@@ -22,13 +22,13 @@ import { join } from 'node:path'
 /**
  * On-disk format version; a file stamped with anything else is refused.
  *
- * 2 adds `peers`: relays this machine has linked with as another computer.
+ * 2 adds `peers`: Edge Connect instances this machine has linked with as another computer.
  * A 1 file is upgraded on open, in place, keeping devices, grants, and the
  * certificate, so an install that predates computer linking keeps working.
  */
 const STATE_VERSION = 2 as const
 
-/** File name under the relay state directory. */
+/** File name under Edge Connect state directory. */
 const STATE_FILE = 'state.json'
 
 /** Owner-only permissions for every file this module writes. */
@@ -74,11 +74,11 @@ export interface AddressGrant {
 }
 
 /**
- * One linked computer: another relay this machine pairs with as a peer.
+ * One linked computer: another Edge Connect this machine pairs with as a peer.
  *
  * Two tokens keep one link alive, one per direction. The peer holds the token
- * it uses to call this relay, of which only {@link inboundTokenHash} is kept
- * here. This relay holds the token it uses to call the peer, in plaintext,
+ * it uses to call Edge Connect, of which only {@link inboundTokenHash} is kept
+ * here. Edge Connect holds the token it uses to call the peer, in plaintext,
  * because it must present it; the state file is owner-only for that reason,
  * exactly like the signing key beside it.
  */
@@ -89,24 +89,24 @@ export interface PeerRecord {
   readonly linkId: string
   /** The other computer's name, as it introduced itself. */
   name: string
-  /** Origin of the other relay: `https://host:port`, never loopback. */
+  /** Origin of the other Edge Connect: `https://host:port`, never loopback. */
   readonly url: string
   /**
-   * SPKI fingerprint of the other relay's certificate, base64 SHA-256.
+   * SPKI fingerprint of the other Edge Connect's certificate, base64 SHA-256.
    *
    * Every call to the peer is checked against this, so a changed certificate
    * ends the link instead of quietly trusting a new key.
    */
   readonly fingerprint: string
-  /** Keyed hash of the token the peer presents to this relay. */
+  /** Keyed hash of the token the peer presents to Edge Connect. */
   readonly inboundTokenHash: string
-  /** Token this relay presents to the peer. */
+  /** Token Edge Connect presents to the peer. */
   readonly outboundToken: string
   /** Epoch millis the link was made. */
   readonly createdAt: number
-  /** Epoch millis this relay last reached the peer, or the peer reached it. */
+  /** Epoch millis Edge Connect last reached the peer, or the peer reached it. */
   lastSeenAt?: number
-  /** Source address of the peer's last call, when it called this relay. */
+  /** Source address of the peer's last call, when it called Edge Connect. */
   lastAddress?: string
 }
 
@@ -134,7 +134,7 @@ export interface CertificateRecord {
   readonly expiresAt: number
 }
 
-/** Everything the relay persists between runs. */
+/** Everything Edge Connect persists between runs. */
 export interface EdgeConnectState {
   readonly version: typeof STATE_VERSION
   /** HMAC key for session cookies and pairing codes, base64url. Rotating it signs everyone out. */
@@ -166,7 +166,7 @@ async function writeStateFile(file: string, state: EdgeConnectState): Promise<vo
 }
 
 /**
- * The relay's state file.
+ * Edge Connect's state file.
  *
  * Reads are synchronous against the in-memory copy loaded at open. Every
  * mutation goes through {@link update}, which applies the change in memory and
@@ -183,7 +183,7 @@ export class EdgeConnectStore {
 
   /**
    * Load the state file, creating it when absent.
-   * @param dir - the relay state directory; created with owner-only permissions.
+   * @param dir - Edge Connect state directory; created with owner-only permissions.
    * @returns the open store.
    * @throws {Error} when the file exists but is unparsable or carries another format version — a
    * corrupt credential store must fail loud rather than silently reset to "no password set".

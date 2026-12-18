@@ -142,7 +142,7 @@ describe('choosing what the pairing page offers', () => {
       .toEqual(['https://192.168.1.122:3443', 'https://10.0.0.4:3443'])
   })
 
-  it('keeps the origin the operator already reached the relay by in front, with its label', () => {
+  it('keeps the origin the operator already reached Edge Connect by in front, with its label', () => {
     const candidates = pairingOrigins({
       'Wi-Fi': [wifi],
       Tailscale: [{ address: '100.121.55.94', family: 'IPv4' }],

@@ -10,7 +10,7 @@
  *
  * It starts its own listener, authenticates, and reverse-proxies to the
  * untouched loopback web server. The harness keeps its shipped bind, so a
- * failed or misconfigured relay leaves the harness unreachable from the
+ * failed or misconfigured Edge Connect leaves the harness unreachable from the
  * network rather than open to it.
  *
  * Everything registered here is an effect, so `dsh plugin remove`, a config
@@ -30,7 +30,7 @@ import { Authenticator } from './auth/index.ts'
 import { resolveCloudflareTunnel } from './cloudflare.ts'
 import { assertCoherent, Config, plainConfig, type ConfigSchema } from './config.ts'
 import { injectEdgeConnectLink } from './badge.ts'
-import { assertTrustedAuthority, isLoopbackAddress, localAddresses, relayAuthorities } from './fence.ts'
+import { assertTrustedAuthority, isLoopbackAddress, localAddresses, edgeConnectAuthorities } from './fence.ts'
 import { HarnessSessionResolver } from './harness-session.ts'
 import { harnessOriginAction } from './harness-origin.ts'
 import { advertise } from './mdns.ts'
@@ -50,7 +50,7 @@ export type { CompatConfig, ConfigSchema, PrivilegedPolicy, TlsMode } from './co
 /** Stable Cordis plugin name. */
 export const name = 'edge-connect'
 
-/** The harness web server this relay fronts. */
+/** The harness web server Edge Connect fronts. */
 export const inject = ['webServer']
 
 /**
@@ -73,7 +73,7 @@ export const inject = ['webServer']
  */
 export default { name, inject, apply, Config }
 
-/** The relay's own logging, degraded to the console when no logger is mounted. */
+/** Edge Connect's own logging, degraded to the console when no logger is mounted. */
 function loggerFor(ctx: Context): { info: (message: string) => void, warn: (message: string) => void } {
   const logger = ctx.get('logger') as undefined | {
     info?: (message: string) => void
@@ -86,7 +86,7 @@ function loggerFor(ctx: Context): { info: (message: string) => void, warn: (mess
 }
 
 /**
- * Mount the relay.
+ * Mount Edge Connect.
  * @param ctx - plugin context; `ctx.webServer` is the harness listener to front.
  * @param config - resolved configuration.
  */
@@ -104,7 +104,7 @@ export function apply(ctx: Context, config: ConfigSchema): void {
     if (!cloudflareTunnel.ready) {
       log.warn(
         'cloudflared tunnel is enabled, but cloudflared, its config file, or the tunnel name was not found; '
-        + 'the relay itself keeps running and the Plugins page shows the setup instructions.',
+        + 'Edge Connect itself keeps running and the Plugins page shows the setup instructions.',
       )
     } else {
       ctx.effect(() => {
@@ -130,19 +130,19 @@ export function apply(ctx: Context, config: ConfigSchema): void {
 
 /**
  * Refuse to stand in front of a harness that does not need — or cannot take —
- * a relay.
+ * Edge Connect.
  *
- * The relay is a fence in front of a loopback server. If the harness already
- * answers the network itself, the relay is decoration in front of an open
+ * Edge Connect is a fence in front of a loopback server. If the harness already
+ * answers the network itself, Edge Connect is decoration in front of an open
  * door: an older harness could be rebound to `0.0.0.0` by the old DSH
  * Mobile LAN patch, and from 0.2.1 the web server binds any concrete interface
  * address it is given. Either way the operator would be told the harness is
  * protected when it is not, so the load fails loudly instead.
  *
- * A loopback harness serving TLS is refused for a plainer reason: the relay
+ * A loopback harness serving TLS is refused for a plainer reason: Edge Connect
  * terminates TLS itself and forwards plain HTTP over loopback, which a TLS
  * listener cannot answer.
- * @param webServer - the harness listener this relay would front.
+ * @param webServer - the harness listener Edge Connect would front.
  * @param webServer.host - its configured bind address.
  * @param webServer.protocol - its protocol, on harnesses that can serve TLS.
  * @throws {Error} naming what to change.
@@ -151,28 +151,28 @@ function assertFrontable(webServer: { readonly host: string, readonly protocol?:
   if (!isLoopbackAddress(webServer.host)) {
     throw new Error(
       `dsh-edge-connect: the harness web server is bound to ${webServer.host}, so it is already reachable without `
-      + 'going through this relay, which would protect nothing. Remove the webserver row override that '
+      + 'going through Edge Connect, which would protect nothing. Remove the webserver row override that '
       + 'sets its host (the DSH Mobile LAN patch sets 0.0.0.0) so the harness stays on 127.0.0.1, and restart.',
     )
   }
   if (webServer.protocol === 'https:') {
     throw new Error(
-      'dsh-edge-connect: the harness web server is configured with tls, but the relay terminates TLS itself and '
-      + 'forwards plain HTTP over loopback. Remove tls from the webserver row and configure the relay\'s '
+      'dsh-edge-connect: the harness web server is configured with tls, but Edge Connect terminates TLS itself and '
+      + 'forwards plain HTTP over loopback. Remove tls from the webserver row and configure Edge Connect\'s '
       + 'own `tls` instead.',
     )
   }
 }
 
 /**
- * Keeps exactly one relay running across configuration changes.
+ * Keeps exactly one Edge Connect running across configuration changes.
  *
  * A settings edit replaces the whole resolved configuration, including the
  * listen ports, so the response is to tear the listeners down and bind again.
  * Every transition runs on one chain: overlapping edits would otherwise race
  * to bind the same port, and re-listening before the previous close has
  * settled fails with EADDRINUSE. A generation counter lets a superseded
- * transition drop out instead of starting a relay nobody asked for.
+ * transition drop out instead of starting Edge Connect nobody asked for.
  */
 class Supervisor {
   #generation = 0
@@ -182,7 +182,7 @@ class Supervisor {
 
   /**
    * @param ctx - the plugin context passed through to each launch.
-   * @param log - the relay's logging.
+   * @param log - Edge Connect's logging.
    */
   constructor(
     private readonly ctx: Context,
@@ -190,9 +190,9 @@ class Supervisor {
   ) {}
 
   /**
-   * Run the relay under a new configuration, replacing any current one.
+   * Run Edge Connect under a new configuration, replacing any current one.
    *
-   * An unusable configuration leaves the running relay alone rather than
+   * An unusable configuration leaves the running Edge Connect alone rather than
    * taking it down: a typo in a settings form should not cost the operator
    * their remote access until they can reach the machine to fix it.
    * @param config - the newly resolved configuration.
@@ -204,7 +204,7 @@ class Supervisor {
       this.log.warn(`ignoring an unusable configuration, keeping the running one: ${String(error)}`)
       return
     }
-    // The settings service attaching re-reports the value the relay is already
+    // The settings service attaching re-reports the value Edge Connect is already
     // running under. Rebinding on that would drop every live connection —
     // including the WebSocket downlinks a phone is mid-session on — for no
     // change at all, so an identical configuration is a no-op.
@@ -237,7 +237,7 @@ class Supervisor {
   }
 }
 
-/** A running relay and the handle that tears it down. */
+/** A running Edge Connect and the handle that tears it down. */
 interface RunningEdgeConnect {
   stop: () => Promise<void>
 }
@@ -246,8 +246,8 @@ interface RunningEdgeConnect {
  * Open the state store, load the certificate, and bind the listeners.
  * @param ctx - plugin context.
  * @param config - resolved configuration.
- * @param log - the relay's logging.
- * @returns the running relay.
+ * @param log - Edge Connect's logging.
+ * @returns the running Edge Connect.
  */
 async function start(
   ctx: Context,
@@ -256,12 +256,12 @@ async function start(
 ): Promise<RunningEdgeConnect> {
   // The web server reports `port` as undefined until it has bound (0.2.1
   // widened the type for a zero config, which asks the operating system for
-  // one). The relay proxies to one concrete port, so a mount that precedes the
+  // one). Edge Connect proxies to one concrete port, so a mount that precedes the
   // bind is a harness ordering change to fail loudly about, not forward nowhere.
   const upstreamPort = ctx.webServer.port
   if (upstreamPort === undefined) {
     throw new Error(
-      'dsh-edge-connect: the harness web server has not bound a port yet, so the relay has no upstream '
+      'dsh-edge-connect: the harness web server has not bound a port yet, so Edge Connect has no upstream '
       + 'to proxy to. This is a mount-ordering change in the harness, not a configuration error.',
     )
   }
@@ -289,7 +289,7 @@ async function start(
     await store.update((draft) => { draft.certificate = material.record })
   }
 
-  // Harness 0.1.2 authenticates its whole `/api` surface, and the relay strips
+  // Harness 0.1.2 authenticates its whole `/api` surface, and Edge Connect strips
   // the client's own cookie on the way upstream — so without a session of its
   // own every proxied request is answered 401. The secret is read from the
   // request path, not once here: on a cold start it may not exist yet, and the
@@ -319,7 +319,7 @@ async function start(
     log: message => { log.warn(message) },
   }
 
-  const authorities = relayAuthorities(config)
+  const authorities = edgeConnectAuthorities(config)
   const primary = await startListener({ runtime, bind: config.bind, port: config.port, tls: material, authorities })
 
   const compat = config.compat.plainPort === 0
@@ -334,7 +334,7 @@ async function start(
   if (compat !== undefined) runtime.plainPort = compat.port
 
   const scheme = material === undefined ? 'http' : 'https'
-  // The relay's own origin is whatever the operator asked for. When that is
+  // Edge Connect's own origin is whatever the operator asked for. When that is
   // loopback, a QR built from it names an address no phone can reach, so the
   // candidate list is offered by the pairing page. It is a provider, not a
   // snapshot: Tailscale being connected (or a laptop docking) after startup
@@ -342,7 +342,7 @@ async function start(
   // no Tailscale address existed until the harness restarted.
   runtime.pairingAddresses = () => pairingOrigins(systemInterfaces(), scheme, primary.port)
 
-  // The relay's pages are ALSO served on the harness's own web server.
+  // Edge Connect's pages are ALSO served on the harness's own web server.
   //
   // That is what lets the desktop app change page in place: its window is a
   // `dsh-app:` page proxied to this server, so a relative navigation to
@@ -350,12 +350,12 @@ async function start(
   // document — no certificate the shell cannot trust, and no fatal navigation.
   // The same route serves a browser sitting at the machine.
   //
-  // One caller still gets a redirect: DSH Mobile resolves where a relay is by
+  // One caller still gets a redirect: DSH Mobile resolves where Edge Connect is by
   // asking `/edge-connect/health` and reading the 3xx. Only that probe redirects, and
   // a document navigation never does — an earlier version redirected every
   // `/edge-connect` path, which handed the desktop window a self-signed certificate
   // it could not load and bricked the app. See `harness-origin.ts`.
-  const relayRoute = {
+  const edgeConnectRoute = {
     kind: 'prefix' as const,
     path: EDGE_PREFIX,
     // Harness 0.3.0 defaults WebRoute.auth to 'required', which would answer
@@ -405,12 +405,12 @@ async function start(
         log.warn(`failed to answer ${path} on the harness origin: ${String(error)}`)
         if (!res.headersSent) {
           res.writeHead(500, { 'content-type': 'text/plain; charset=utf-8' })
-          res.end('relay error')
+        res.end('Edge Connect error')
         }
       })
     },
   }
-  const unroute = ctx.webServer.register(relayRoute)
+  const unroute = ctx.webServer.register(edgeConnectRoute)
   const untap = config.uiLink ? ctx.webServer.tapIndex(injectEdgeConnectLink) : () => undefined
   // Unconditional, and inert wherever it is not needed: the shim defines
   // nothing when the real `crypto.randomUUID` is there, which is every TLS

@@ -1,5 +1,5 @@
 /**
- * Where the relay keeps its own files.
+ * Where Edge Connect keeps its own files.
  *
  * The harness resolves its home as an explicit override, then `$DSH_HOME`,
  * then `~/.dsh`, and provides `dshHomePath` as a root service. This module

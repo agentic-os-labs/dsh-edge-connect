@@ -1,5 +1,5 @@
 /**
- * The relay's listeners and the order every request passes through.
+ * Edge Connect's listeners and the order every request passes through.
  *
  * One request, one sequence, and the order is the security model:
  *
@@ -7,8 +7,8 @@
  * 2. the trust fence, which decides whether this request is even addressed to
  *    us — before any credential is read, so an untrusted authority never
  *    reaches the comparison;
- * 3. the relay's own routes, which are how a client obtains a credential;
- * 4. write-method scoping, which keeps a POST off any upstream path this relay
+ * 3. Edge Connect's own routes, which are how a client obtains a credential;
+ * 4. write-method scoping, which keeps a POST off any upstream path Edge Connect
  *    does not know about;
  * 5. authentication;
  * 6. the pinned-method gate, which re-imposes upstream's loopback-only set
@@ -59,7 +59,7 @@ export interface EdgeRuntime {
    * The machine's current network addresses, best guess first, labelled.
    *
    * A function rather than a snapshot, because the machine's addresses change
-   * while the relay runs: a laptop joins a tailnet, docks, or loses Wi-Fi, and
+   * while Edge Connect runs: a laptop joins a tailnet, docks, or loses Wi-Fi, and
    * a list captured at startup kept offering an address that was gone (and
    * omitted one that had just appeared) until the whole harness restarted. It
    * is called only when a pairing page renders, never on the proxy path.
@@ -75,11 +75,11 @@ interface ListenerPolicy {
   readonly secure: boolean
   /** Credential classes this listener accepts. */
   readonly accepts: ReadonlySet<CredentialClass>
-  /** Whether the relay's sign-in and pairing routes are served here. */
+  /** Whether Edge Connect's sign-in and pairing routes are served here. */
   readonly servesEdgeConnectRoutes: boolean
 }
 
-/** The primary listener: every credential class, every relay route. */
+/** The primary listener: every credential class, every Edge Connect route. */
 const PRIMARY_POLICY = (secure: boolean): ListenerPolicy => ({
   secure,
   accepts: new Set<CredentialClass>(['loopback', 'session', 'device', 'device-session', 'address-grant']),
@@ -93,7 +93,7 @@ const PRIMARY_POLICY = (secure: boolean): ListenerPolicy => ({
  * cannot reach a TLS listener at all. It therefore accepts only the credential
  * classes that client can actually carry, refuses browser sessions of either
  * kind (a session cookie must never cross an unencrypted hop, and a device's
- * WebView session is minted on the primary listener), and serves no relay
+ * WebView session is minted on the primary listener), and serves no Edge Connect
  * routes except the liveness probe: pairing happens over the primary listener
  * or on loopback, where the minted token is not readable off the wire.
  */
@@ -114,10 +114,10 @@ const WRITE_PATHS = new Set(['/api'])
  *
  * Reads pass freely — that is the single-page application, its bundles, and
  * its assets. Writes are scoped, because the harness's Connection carrier lets
- * any plugin register an RPC channel of its own under a path this relay has
+ * any plugin register an RPC channel of its own under a path Edge Connect has
  * never heard of, and several of them are declared loopback-only. Rewriting
  * `Host` would promote every such channel to network-reachable; refusing an
- * unrecognized write path keeps that promotion to the one channel this relay
+ * unrecognized write path keeps that promotion to the one channel Edge Connect
  * actually reasons about.
  * @param pathname - the request pathname.
  * @param extra - operator-declared additional prefixes.
@@ -158,9 +158,9 @@ function plainOriginOf(req: IncomingMessage, plainPort: number | undefined): str
  * Serve one request, in the order the module comment describes.
  * @param req - the inbound request.
  * @param res - the response, owned entirely by this call.
- * @param runtime - the relay's live state.
+ * @param runtime - Edge Connect's live state.
  * @param policy - what this listener accepts.
- * @param authorities - the authorities this relay answers to.
+ * @param authorities - the authorities Edge Connect answers to.
  * @returns resolution once the response is finished.
  */
 async function serve(
@@ -190,7 +190,7 @@ async function serve(
   if (rejection !== undefined) {
     // The refused Host is named, and only in the log. It is the one fact that
     // makes this actionable — "untrusted-host" alone leaves an operator with a
-    // relay that answers 403 to everything and nothing to change — and a relay
+    // Edge Connect that answers 403 to everything and nothing to change — and Edge Connect
     // that echoed it into the response body would repeat an attacker's domain
     // back to the page that sent it.
     const named = rejection === 'untrusted-host'
@@ -251,12 +251,12 @@ async function serve(
     // 403 rather than 401: the mobile client reads 403 as "reached the harness,
     // it refused this address" and anything else as "not a harness".
     if ((req.headers.accept ?? '').includes('application/json') || url.pathname.startsWith('/api')) {
-      sendJson(res, 403, { error: 'forbidden', message: 'pair this device with the relay first' })
+      sendJson(res, 403, { error: 'forbidden', message: 'pair this device with Edge Connect first' })
       return
     }
     sendHtml(res, 403, messagePage({
       title: 'Not signed in',
-      message: 'Pair this device with the relay, or sign in, before reaching the harness.',
+      message: 'Pair this device with Edge Connect, or sign in, before reaching the harness.',
       kind: 'error',
     }))
     return
@@ -296,7 +296,7 @@ async function serve(
  * answer, would otherwise surface as an unhandled rejection, which Node
  * treats as fatal. Losing one last-seen stamp is harmless; the next request
  * writes it again.
- * @param runtime - the relay runtime.
+ * @param runtime - Edge Connect runtime.
  * @param deviceId - the device that made the request.
  * @param address - normalized source address.
  * @param now - current epoch millis.
@@ -366,9 +366,9 @@ function classify(
  * @param req - the upgrade request.
  * @param socket - the client socket.
  * @param head - bytes already read past the handshake.
- * @param runtime - the relay's live state.
+ * @param runtime - Edge Connect's live state.
  * @param policy - what this listener accepts.
- * @param authorities - the authorities this relay answers to.
+ * @param authorities - the authorities Edge Connect answers to.
  * @param ledger - registry the established sockets join.
  */
 function serveUpgrade(
@@ -412,12 +412,12 @@ export interface EdgeConnectListener {
 
 /**
  * Start one listener.
- * @param options.runtime - the relay's live state.
+ * @param options.runtime - Edge Connect's live state.
  * @param options.bind - listen address.
  * @param options.port - listen port; zero requests an OS-assigned port.
  * @param options.tls - certificate material, or undefined for plaintext.
  * @param options.compat - run under the compatibility policy rather than the primary one.
- * @param options.authorities - the authorities this relay answers to.
+ * @param options.authorities - the authorities Edge Connect answers to.
  * @returns the running listener.
  */
 export async function startListener(options: {

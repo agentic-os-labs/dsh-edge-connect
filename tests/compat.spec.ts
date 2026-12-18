@@ -4,7 +4,7 @@
  * Before a profile starts, the harness compares a plugin's `engines.dsh` — or,
  * without one, every `@deepseek-ai/dsh-*` peer range — against its own
  * version, and refuses a plugin they do not admit. That refusal is not a
- * warning: the plugin stays installed and never mounts, so the relay binds no
+ * warning: the plugin stays installed and never mounts, so Edge Connect binds no
  * port and the operator sees a dead plugin rather than a version mismatch.
  *
  * So the range must admit every release this build supports, and must keep

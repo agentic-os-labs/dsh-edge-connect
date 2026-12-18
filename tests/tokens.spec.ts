@@ -122,9 +122,9 @@ describe('HarnessSessionResolver', () => {
   const AUTHORITY = '127.0.0.1:3080'
 
   it('never remembers a miss, so a cold start heals on the next request', async () => {
-    // The bug this pins: the relay mounts before `dsh-client-connection` has
+    // The bug this pins: Edge Connect mounts before `dsh-client-connection` has
     // written its signing secret. Reading once and keeping the miss left the
-    // process forwarding unauthenticated forever — the relay's own pages
+    // process forwarding unauthenticated forever — Edge Connect's own pages
     // worked and every proxied request was answered 401.
     let stored: unknown
     let announced = 0

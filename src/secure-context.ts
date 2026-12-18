@@ -21,10 +21,10 @@
  * workspaces and the model picker never arrived. Unary calls kept working,
  * which is why sign-in looked fine and only the live page was dead.
  *
- * The relay reaches that page anyway. `tls: 'off'` in front of a proxy that
+ * Edge Connect reaches that page anyway. `tls: 'off'` in front of a proxy that
  * terminates elsewhere is a documented configuration here, and the plain
  * compatibility listener serves the same application, so this is not an
- * unsupported topology the relay can decline to have.
+ * unsupported topology Edge Connect can decline to have.
  *
  * The shim is a head script rather than a rewrite of the proxied bundle:
  * `ctx.webServer.tapIndex` already carries the **EdgeConnect** link, an inline

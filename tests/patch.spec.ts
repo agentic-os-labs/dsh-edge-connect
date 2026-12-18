@@ -63,14 +63,14 @@ describe('cordis.patch.yml', () => {
   })
 
   it('reads every overridable value through a js expression', () => {
-    const relay = parsed
+    const edgeConnect = parsed
       .flatMap(entry => ('insert' in entry ? entry.insert : []))
       .find(row => row.id === 'edge-connect')
-    if (relay === undefined) throw new Error('the patch no longer inserts a relay row')
+    if (edgeConnect === undefined) throw new Error('the patch no longer inserts Edge Connect row')
     // `disabled` is the one that bit: `!!js !ctx...` is two tags, not a negation.
-    expect((relay.disabled as JsExpression).source).toBe("process.env.DSH_EDGE_CONNECT_DISABLE === '1'")
+    expect((edgeConnect.disabled as JsExpression).source).toBe("process.env.DSH_EDGE_CONNECT_DISABLE === '1'")
     for (const key of ['bind', 'port', 'stateDir', 'tls']) {
-      const value = relay.config?.[key] as JsExpression
+      const value = edgeConnect.config?.[key] as JsExpression
       expect(value.source, key).toMatch(/\S/)
       expect(value.source, key).not.toMatch(/^!/)
     }

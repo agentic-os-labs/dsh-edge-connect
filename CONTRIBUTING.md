@@ -60,7 +60,7 @@ dsh plugin --profile web add ./dsh-edge-connect-<version>.tgz
 
 ## What the tests cover
 
-- `tests/fence.spec.ts` lists the requests the trust fence must refuse. The fence is the relay's whole defence against DNS rebinding, because proxying makes every request look like loopback to the harness.
+- `tests/fence.spec.ts` lists the requests the trust fence must refuse. The fence is Edge Connect's whole defence against DNS rebinding, because proxying makes every request look like loopback to the harness.
 - `tests/auth.spec.ts` covers the credential state machine.
 - `tests/proxy.spec.ts` runs the listener against a fake upstream and checks the header rewrite, WebSocket piping, and shutdown.
 
@@ -68,9 +68,9 @@ Any change to the fence, the credential classes, or the privileged-method list n
 
 ## Two settings-page traps
 
-The settings page on harness 0.1.7 and later fails silently in two ways. If the relay works but has no Configure page, check these first:
+The settings page on harness 0.1.7 and later fails silently in two ways. If Edge Connect works but has no Configure page, check these first:
 
-- The settings namespace is the loader entry id (`relay`). If the plugin's schema isn't on the default export, it gets no namespace at all, and nothing is logged.
+- The settings namespace is the loader entry id (`edge-connect`). If the plugin's schema isn't on the default export, it gets no namespace at all, and nothing is logged.
 - Form fields need `.volatile()`. A schema without any volatile fields produces no settings page, not an empty one. See the comment on `Config` in `src/config.ts`.
 
 ## Releasing

@@ -1,7 +1,7 @@
 /**
- * A way back to the relay's own pages from inside the harness UI.
+ * A way back to Edge Connect's own pages from inside the harness UI.
  *
- * The relay ships its operational pages on its own listener, so a person
+ * Edge Connect ships its operational pages on its own listener, so a person
  * looking at the chat had no way to reach pairing, the device list, or the
  * password form except by typing a path they had to already know.
  *
@@ -9,11 +9,11 @@
  * server runs over every index response, the same mechanism the client module
  * system uses to inject its boot manifest.
  *
- * The href stays relative, which reads correctly through the relay and works
- * with no script at all. Served from the relay's own origin, `/edge-connect/...` is
- * answered by the relay itself. Served from the harness's own loopback port it
+ * The href stays relative, which reads correctly through Edge Connect and works
+ * with no script at all. Served from Edge Connect's own origin, `/edge-connect/...` is
+ * answered by Edge Connect itself. Served from the harness's own loopback port it
  * falls through to the harness, which does not claim that prefix — the link is
- * then inert, and deliberately so: redirecting it to the relay's TLS origin
+ * then inert, and deliberately so: redirecting it to Edge Connect's TLS origin
  * would send an embedding shell (the desktop app's Electron window) to a
  * self-signed certificate it cannot load, and a failed main-frame navigation
  * there is fatal. A dead link is the right failure; a broken application is
@@ -21,7 +21,7 @@
  *
  * An embedding page can hide it by putting `data-dsh-edge-connect-badge="off"` on
  * its `<html>` element, which the stylesheet honours. The transform sees only
- * the HTML, never the request, so the relay cannot tell an embedded WebView
+ * the HTML, never the request, so Edge Connect cannot tell an embedded WebView
  * from a browser tab; the embedder says so itself, from a document-start
  * script, early enough for the link never to paint (the client guide shows
  * the fallback for a hook that runs before `<html>` exists). It stays a

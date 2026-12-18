@@ -1,5 +1,5 @@
 /**
- * The visual system the relay's own pages render in.
+ * The visual system Edge Connect's own pages render in.
  *
  * These pages are served before the harness web application exists — a sign-in
  * form cannot be a plugin inside the app it gates — so they cannot consume the
@@ -117,7 +117,7 @@ body {
 
 button, input, select, textarea { font-family: inherit; }
 
-/* Scrollbar skin, ported from the harness sheet so a scrolling relay page does
+/* Scrollbar skin, ported from the harness sheet so a scrolling Edge Connect page does
    not render a light native bar over the dark palette. The @supports gate is
    load-bearing rather than defensive: a non-auto scrollbar-color makes
    Chromium and Safari drop every ::-webkit-scrollbar rule, so declaring both

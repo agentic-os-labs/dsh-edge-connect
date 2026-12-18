@@ -1,12 +1,12 @@
 /**
- * The relay's browser-trust fence.
+ * Edge Connect's browser-trust fence.
  *
- * This is not optional bookkeeping. The relay reaches the harness by rewriting
+ * This is not optional bookkeeping. Edge Connect reaches the harness by rewriting
  * `Host` to the loopback authority, which is precisely what the harness's own
- * fence exists to detect — so from the moment the relay proxies anything, the
- * relay IS the DNS-rebinding fence and the cross-site fence. Removing it would
+ * fence exists to detect — so from the moment Edge Connect proxies anything, the
+ * Edge Connect IS the DNS-rebinding fence and the cross-site fence. Removing it would
  * let any web page the operator visits point a short-TTL DNS record at the
- * relay's address and drive the agent from the victim's own network position,
+ * Edge Connect's address and drive the agent from the victim's own network position,
  * carrying the victim's own address grant.
  *
  * The rules mirror the harness's `api-request-trust.ts` and are applied before
@@ -43,7 +43,7 @@ export interface FenceRequest {
  * `10.0.2.2` is a fixed alias inside the emulator's private network, NAT'd to
  * the host's loopback — so a request carrying it as `Host` and arriving on a
  * loopback socket can only be the emulator on this machine. It is not an
- * address the relay can discover: it never appears on any interface here, and
+ * address Edge Connect can discover: it never appears on any interface here, and
  * `localAddresses()` cannot report it.
  *
  * Trusting it is narrower than it looks, and does not weaken the rebinding
@@ -51,7 +51,7 @@ export interface FenceRequest {
  * local address and send the attacker's name as `Host`; to be refused here a
  * page would have to send `Host: 10.0.2.2`, which requires the browser to be
  * fetching `http://10.0.2.2:<port>` — an address that does not reach this
- * relay from an ordinary machine. The exemption is gated on a direct loopback
+ * Edge Connect from an ordinary machine. The exemption is gated on a direct loopback
  * peer besides, so a forwarded request never receives it.
  */
 export const EMULATOR_HOST_ALIAS = '10.0.2.2'
@@ -206,12 +206,12 @@ export function localAddresses(): string[] {
 }
 
 /**
- * The authorities this relay answers to.
+ * The authorities Edge Connect answers to.
  * @param options.trustedHosts - operator-declared authorities, already validated.
  * @param options.publicHostnames - names a port-forwarded deployment is reached by.
  * @returns port-less authorities plus loopback, deduplicated.
  */
-export function relayAuthorities(options: {
+export function edgeConnectAuthorities(options: {
   readonly trustedHosts: readonly string[]
   readonly publicHostnames: readonly string[]
 }): string[] {
@@ -262,10 +262,10 @@ function isReadNavigation(request: FenceRequest): boolean {
 }
 
 /**
- * Decide whether one request may reach the relay's routes or its proxy.
+ * Decide whether one request may reach Edge Connect's routes or its proxy.
  * @param request - the inbound request's headers, and whether its peer is
  *   directly this machine.
- * @param authorities - the authorities this relay answers to.
+ * @param authorities - the authorities Edge Connect answers to.
  * @returns the rejection reason, or undefined when the request passes.
  */
 export function checkFence(request: FenceRequest, authorities: readonly string[]): FenceRejection | undefined {
@@ -282,9 +282,9 @@ export function checkFence(request: FenceRequest, authorities: readonly string[]
     && !(request.directLoopbackPeer === true && hostUrl.hostname === EMULATOR_HOST_ALIAS)
     && !matchesAuthority(hostUrl, authorities)) return 'untrusted-host'
   // Cross-site fence. The marker alone is not grounds to refuse: a person
-  // typing this relay's address into the bar, or following a link to it from
+  // typing Edge Connect's address into the bar, or following a link to it from
   // anywhere else, produces a cross-site top-level navigation, and refusing
-  // that would make the relay unreachable by the ordinary means of reaching a
+  // that would make Edge Connect unreachable by the ordinary means of reaching a
   // web page. What must be refused is a cross-site request that READS DATA or
   // WRITES — a fetch, an image, a subresource, or a form post — because those
   // are the shapes a hostile page can use. A cross-site GET navigation only

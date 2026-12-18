@@ -4,7 +4,7 @@
  * The bug this file exists for: loopback is classified as the operator and let
  * through without signing in, so `/edge-connect/login` redirected a local browser
  * straight into the harness — past the only form that could set a password.
- * The relay printed "open /edge-connect/login to set one" and that page bounced you.
+ * Edge Connect printed "open /edge-connect/login to set one" and that page bounced you.
  * Nothing caught it, because every earlier live check either used curl against
  * `/edge-connect/health` or set the password by POSTing the form directly.
  */
@@ -23,20 +23,20 @@ import { EdgeConnectStore } from '../src/state.ts'
 import { pairingOrigins } from '../src/origins.ts'
 
 let upstream: Server
-let relay: EdgeConnectListener
+let edgeConnect: EdgeConnectListener
 let store: EdgeConnectStore
 let auth: Authenticator
 let runtime: EdgeRuntime
 let dir: string
 let base: string
 
-/** One request to the relay, without following redirects. */
+/** One request to Edge Connect, without following redirects. */
 async function get(path: string): Promise<{ status: number, location: string | null, body: string }> {
   const response = await fetch(`${base}${path}`, { redirect: 'manual' })
   return { status: response.status, location: response.headers.get('location'), body: await response.text() }
 }
 
-/** One form POST to the relay, without following redirects. */
+/** One form POST to Edge Connect, without following redirects. */
 async function post(path: string, fields: Record<string, string>): Promise<{ status: number, location: string | null, body: string }> {
   const response = await fetch(`${base}${path}`, {
     method: 'POST',
@@ -79,12 +79,12 @@ beforeEach(async () => {
     log: () => undefined,
   }
   runtime = runtimeOne
-  relay = await startListener({ runtime, bind: '127.0.0.1', port: 0, authorities: ['127.0.0.1', 'localhost'] })
-  base = `http://127.0.0.1:${String(relay.port)}`
+  edgeConnect = await startListener({ runtime, bind: '127.0.0.1', port: 0, authorities: ['127.0.0.1', 'localhost'] })
+  base = `http://127.0.0.1:${String(edgeConnect.port)}`
 })
 
 afterEach(async () => {
-  await relay.close()
+  await edgeConnect.close()
   auth.dispose()
   await store.close()
   await new Promise<void>((resolve) => { upstream.closeAllConnections(); upstream.close(() => { resolve() }) })
@@ -134,7 +134,7 @@ describe('first-run setup from the machine running the harness', () => {
 })
 
 describe('pairing JSON certificate pin', () => {
-  it('omits the relay pin when withholdFingerprint is on, and keeps it otherwise', async () => {
+  it('omits Edge Connect pin when withholdFingerprint is on, and keeps it otherwise', async () => {
     runtime.fingerprint = 'test-fingerprint'
     runtime.config.withholdFingerprint = true
     const hidden = await claim(auth.pairing.issue(8, 300_000, Date.now()).code)
@@ -420,7 +420,7 @@ describe('a locked-out caller is told to wait, not that the code was wrong', () 
 })
 
 describe('the pairing QR names an address a phone can reach', () => {
-  /** Two candidate adapters, the LAN one first — the same shape the relay computes per page load. */
+  /** Two candidate adapters, the LAN one first — the same shape Edge Connect computes per page load. */
   const LAN_AND_VPN = pairingOrigins({
     Ethernet: [{ address: '192.168.1.122', family: 'IPv4' }],
     'Tailscale': [{ address: '100.121.55.94', family: 'IPv4' }],
@@ -455,9 +455,9 @@ describe('the pairing QR names an address a phone can reach', () => {
     expect(answer.body).not.toContain('>https://192.168.1.122:3443</option>')
   })
 
-  it('picks up an adapter that joined a network after the relay started', async () => {
+  it('picks up an adapter that joined a network after Edge Connect started', async () => {
     // Tailscale connecting — or a laptop docking — changes the interface map
-    // while the relay is already listening. A list snapshotted at startup made
+    // while Edge Connect is already listening. A list snapshotted at startup made
     // a connected tailnet look absent until the whole harness was restarted.
     let addresses = pairingOrigins({ Ethernet: [{ address: '192.168.1.122', family: 'IPv4' }] }, 'https', 3443)
     runtime.pairingAddresses = () => addresses

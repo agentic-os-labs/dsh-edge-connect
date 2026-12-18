@@ -5,16 +5,16 @@
  * The rest of the pinned set is refused on its path alone. These two need the
  * body read, because the path does not say which namespace a call touches:
  *
- * - `settings/mutate` names its namespace in the payload, so the relay parses
+ * - `settings/mutate` names its namespace in the payload, so Edge Connect parses
  *   the request, refuses any namespace but {@link REMOTE_SETTINGS_NAMESPACE},
  *   and forwards a request it rebuilt from the fields it checked. Forwarding
  *   the client's own bytes instead would leave room for the harness to read
- *   them differently from the relay (a duplicate key, an encoding, a field the
- *   relay ignored); rebuilt, the harness sees exactly what was judged.
+ *   them differently from Edge Connect (a duplicate key, an encoding, a field the
+ *   Edge Connect ignored); rebuilt, the harness sees exactly what was judged.
  * - `settings/describe` takes no namespace at all and answers every one, with
  *   schemas and values. It is forwarded with empty arguments, and the answer is
- *   cut down to the one namespace before it leaves the relay. An answer the
- *   relay cannot parse is refused rather than passed through, so nothing else
+ *   cut down to the one namespace before it leaves Edge Connect. An answer the
+ *   Edge Connect cannot parse is refused rather than passed through, so nothing else
  *   can leak on a malformed or unexpected reply.
  *
  * Both are unary calls on `POST /api/<namespace>/<method>`; the harness refuses
@@ -33,7 +33,7 @@ import { upstreamHeaders } from './rewrite.ts'
 /** Ceiling on a scoped request body: one namespace's edits, far below this in practice. */
 const MAX_REQUEST_BYTES = 256 * 1024
 
-/** Ceiling on the upstream answer the relay buffers to filter: every namespace with its schema. */
+/** Ceiling on the upstream answer Edge Connect buffers to filter: every namespace with its schema. */
 const MAX_RESPONSE_BYTES = 8 * 1024 * 1024
 
 /** The arguments `settings/mutate` declares; anything else is refused before the harness sees it. */
@@ -51,7 +51,7 @@ function mediaType(value: string | undefined): string | undefined {
   return value?.split(';', 1)[0]?.trim().toLowerCase()
 }
 
-/** A `Content-Encoding` the relay can read as-is: absent, or `identity`. */
+/** A `Content-Encoding` Edge Connect can read as-is: absent, or `identity`. */
 function plainEncoding(value: string | string[] | undefined): boolean {
   if (value === undefined) return true
   return typeof value === 'string' && value.trim().toLowerCase() === 'identity'
@@ -79,7 +79,7 @@ async function readBounded(req: IncomingMessage): Promise<Buffer | undefined> {
   return Buffer.concat(chunks)
 }
 
-/** A request the relay rebuilt, or the reason it was refused. */
+/** A request Edge Connect rebuilt, or the reason it was refused. */
 type Rebuilt =
   | { readonly ok: true, readonly body: Record<string, unknown> }
   | { readonly ok: false, readonly message: string }
@@ -101,7 +101,7 @@ export function rebuildScopedRequest(method: ScopedSettingsMethod, parsed: unkno
   if (parsed.type !== 'client-request' || typeof parsed.rpcId !== 'string') {
     return refused('the request is not a client-request envelope')
   }
-  // The harness requires these to agree too; checking here keeps the relay's
+  // The harness requires these to agree too; checking here keeps Edge Connect's
   // reading of the call identical to the harness's.
   if (parsed.method !== method) return refused('the envelope names a different method than the path')
   const payload = parsed.payload
@@ -116,13 +116,13 @@ export function rebuildScopedRequest(method: ScopedSettingsMethod, parsed: unkno
 
   if (method === 'settings/describe') {
     // Describe takes no arguments. Accepting any would be accepting arguments
-    // a later harness might give meaning the relay never checked.
+    // a later harness might give meaning Edge Connect never checked.
     if (Object.keys(args).length !== 0) return refused('settings/describe takes no arguments here')
     return envelope({})
   }
 
   if (Object.keys(args).some(key => !MUTATE_ARGS.has(key))) {
-    return refused('settings/mutate carries an argument this relay does not check')
+    return refused('settings/mutate carries an argument Edge Connect does not check')
   }
   if (args.ns !== REMOTE_SETTINGS_NAMESPACE) {
     return refused(`only the ${REMOTE_SETTINGS_NAMESPACE} settings namespace is served to this device`)
@@ -143,7 +143,7 @@ export function rebuildScopedRequest(method: ScopedSettingsMethod, parsed: unkno
  * Cut a `settings/describe` answer down to the one namespace a remote client
  * may read.
  * @param parsed - the upstream answer, parsed.
- * @returns the filtered answer, or undefined when it is not a shape the relay
+ * @returns the filtered answer, or undefined when it is not a shape Edge Connect
  * can vouch for.
  */
 export function filterDescribeAnswer(parsed: unknown): Record<string, unknown> | undefined {
@@ -178,7 +178,7 @@ async function exchange(req: IncomingMessage, target: UpstreamTarget, body: Buff
   const authority = loopbackAuthority(target)
   const cookie = await target.session?.cookieFor(authority)
   const headers = upstreamHeaders(req.headers, authority, { cookie })
-  // The body is the relay's own now, so its framing is too. And the answer must
+  // The body is Edge Connect's own now, so its framing is too. And the answer must
   // come back readable: a compressed describe could not be filtered.
   delete headers['content-length']
   delete headers['content-encoding']
@@ -220,7 +220,7 @@ async function exchange(req: IncomingMessage, target: UpstreamTarget, body: Buff
 }
 
 /**
- * Write an answer the relay produced or re-encoded.
+ * Write an answer Edge Connect produced or re-encoded.
  * @param res - the response to write.
  * @param status - HTTP status.
  * @param contentType - the media type to declare.
@@ -291,7 +291,7 @@ export async function serveScopedSettings(
     // already held to that namespace. A non-200 answer is the harness refusing
     // the transport (401, 404, 415), which names no namespace either way.
     if (!plainEncoding(answer.headers['content-encoding'])) {
-      sendJson(res, 502, { error: 'bad-gateway', message: 'the harness answered in an encoding the relay cannot check' })
+      sendJson(res, 502, { error: 'bad-gateway', message: 'the harness answered in an encoding Edge Connect cannot check' })
       return
     }
     sendBytes(res, answer.status, contentType, answer.body)
@@ -299,7 +299,7 @@ export async function serveScopedSettings(
   }
 
   // A successful describe is the one answer that carries other namespaces, so
-  // it leaves only in a shape the relay parsed and filtered.
+  // it leaves only in a shape Edge Connect parsed and filtered.
   let filtered: Record<string, unknown> | undefined
   if (mediaType(contentType) === 'application/json' && plainEncoding(answer.headers['content-encoding'])) {
     try {
@@ -309,8 +309,8 @@ export async function serveScopedSettings(
     }
   }
   if (filtered === undefined) {
-    log(`refused ${method}: the harness answered a shape the relay cannot filter`)
-    sendJson(res, 502, { error: 'bad-gateway', message: 'the harness answered a shape the relay cannot filter' })
+    log(`refused ${method}: the harness answered a shape Edge Connect cannot filter`)
+    sendJson(res, 502, { error: 'bad-gateway', message: 'the harness answered a shape Edge Connect cannot filter' })
     return
   }
   sendBytes(res, 200, 'application/json; charset=utf-8', Buffer.from(JSON.stringify(filtered), 'utf8'))

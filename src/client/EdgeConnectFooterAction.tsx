@@ -10,9 +10,9 @@
  * behalf of a package this plugin does not own.
  *
  * `sidebar.footer.action` is the supported seat in the same corner: a list at
- * the sidebar foot, rendered directly above the account launcher, so the relay
+ * the sidebar foot, rendered directly above the account launcher, so Edge Connect
  * is one click away from the popover without duplicating it. Like every other
- * page of the harness, it changes in place: the host half serves the relay's
+ * page of the harness, it changes in place: the host half serves Edge Connect's
  * pages on the harness origin too, which is what lets the desktop window show
  * them inside the app instead of opening a browser.
  * @module dsh-edge-connect/client/EdgeConnectFooterAction
@@ -24,7 +24,7 @@ import css from './EdgeConnectFooterAction.module.css'
 export interface EdgeConnectFooterActionProps {
   /** Whether the sidebar renders wide content (false = the 56px rail). */
   readonly wide: boolean
-  /** Change the page to the relay's own. Injected by `apply`. */
+  /** Change the page to Edge Connect's own. Injected by `apply`. */
   readonly open: () => void
 }
 
@@ -32,7 +32,7 @@ export interface EdgeConnectFooterActionProps {
 const LABEL = 'Edge Connect — pairing, devices, and password'
 
 /**
- * One sidebar footer button for the relay.
+ * One sidebar footer button for Edge Connect.
  * @param props - sidebar width state and the injected opener.
  * @returns the button.
  */

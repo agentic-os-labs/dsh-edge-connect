@@ -14,7 +14,8 @@ Project home: [agentic-os-labs/dsh-edge-connect](https://github.com/agentic-os-l
 
 ## Install
 
-Current npm release: **1.0.0**
+> **Status:** version **1.0.0** is in testing and has not been published yet.
+> The latest published npm release is **0.6.1**.
 
 In the harness, open **Plugins -> Add plugin**, enter `dsh-edge-connect`, and choose **Install**. Enable the bundle, then restart the desktop app. The npm package contains the built plugin.
 
@@ -27,7 +28,7 @@ dsh plugin --profile web add dsh-edge-connect
 
 ## Cloudflare tunnel
 
-The plugin can start, restart, and stop `cloudflared` as its own child process. Enable it in the relay config:
+The plugin can start, restart, and stop `cloudflared` as its own child process. Enable it in Edge Connect config:
 
 ```yaml
 - id: edge-connect
@@ -51,7 +52,7 @@ cloudflared tunnel create my-dsh-tunnel
 cloudflared tunnel route dns my-dsh-tunnel dsh.example.com
 ```
 
-Point the tunnel at the relay in `config.yml`:
+Point the tunnel at Edge Connect in `config.yml`:
 
 ```yaml
 tunnel: my-dsh-tunnel
@@ -64,41 +65,41 @@ ingress:
   - service: http_status:404
 ```
 
-The relay still listens on port 3443. `withholdFingerprint: true` hides the self-signed pin from pairing JSON because Cloudflare terminates TLS.
+Edge Connect still listens on port 3443. `withholdFingerprint: true` hides the self-signed pin from pairing JSON because Cloudflare terminates TLS.
 
 ## Start using it
 
 1. Keep the harness on loopback. Remove any patch that binds it to `0.0.0.0`.
-2. Set the relay password at `https://127.0.0.1:3443/edge-connect/password`.
+2. Set Edge Connect password at `https://127.0.0.1:3443/edge-connect/password`.
 3. Open `https://127.0.0.1:3443/edge-connect/pair` and pair a device by QR code or 8-digit code.
 4. Check `https://127.0.0.1:3443/edge-connect/health` for `{"service":"dsh-edge-connect","ok":true}`.
 
-The relay treats loopback as the machine owner. Use a public hostname and password for any other device.
+Edge Connect treats loopback as the machine owner. Use a public hostname and password for any other device.
 
 ## Certificate recovery
 
-The relay stores its generated identity in its state directory (`~/.dsh/edge-connect` by default). From 0.6.1 it validates the certificate and key at startup and reissues the certificate on the existing key if the PEM files are damaged. Paired devices keep their pin because the fingerprint covers the key, not the whole certificate.
+Edge Connect stores its generated identity in its state directory (`~/.dsh/edge-connect` by default). From 0.6.1 it validates the certificate and key at startup and reissues the certificate on the existing key if the PEM files are damaged. Paired devices keep their pin because the fingerprint covers the key, not the whole certificate.
 
-If `cloudflared` is running but the public URL returns 502, check that the relay is listening on port 3443.
+If `cloudflared` is running but the public URL returns 502, check that Edge Connect is listening on port 3443.
 
 ## Configuration
 
 - Settings: **Plugins -> dsh-edge-connect -> Configure**.
 - One run: environment variables such as `DSH_EDGE_CONNECT_PORT=8443`.
-- Permanent: the `relay` row in the profile's `cordis.patch.yml`.
+- Permanent: the `edge-connect` row in the profile's `cordis.patch.yml`.
 
 See [docs/CONFIGURATION.md](docs/CONFIGURATION.md) for every option and [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) for common failures.
 
 ## Security
 
-Signing in to the relay gives the same power as a shell on the host, because the agent runs commands there. See [docs/SECURITY.md](docs/SECURITY.md).
+Signing in to Edge Connect gives the same power as a shell on the host, because the agent runs commands there. See [docs/SECURITY.md](docs/SECURITY.md).
 
-Before exposing the relay to the internet:
+Before exposing Edge Connect to the internet:
 
-- Forward the relay port, never the harness port.
+- Forward Edge Connect port, never the harness port.
 - Use a real certificate.
 - Set `compat.addressGrants: false`.
-- Do not put another loopback proxy in front of the relay; it will be treated as the owner.
+- Do not put another loopback proxy in front of Edge Connect; it will be treated as the owner.
 
 ## Documentation
 

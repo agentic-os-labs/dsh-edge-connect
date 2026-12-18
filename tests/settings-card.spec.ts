@@ -1,5 +1,5 @@
 /**
- * The two half-contracts that make the relay's settings card exist at all.
+ * The two half-contracts that make Edge Connect's settings card exist at all.
  *
  * Both fail **silently**, which is why they are pinned here rather than left to
  * a real boot. On dsh 0.1.7:
@@ -63,7 +63,7 @@ describe('the settings-card contract', () => {
 
   it('carries the entry name the Host serves as the settings namespace', () => {
     // The namespace is the loader entry id, which the bundle patch declares as
-    // `relay`. The browser half keys its card on the same string, so a rename
+    // `edgeConnect`. The browser half keys its card on the same string, so a rename
     // on either side silently detaches the card.
     expect(name).toBe('edge-connect')
   })
@@ -91,7 +91,7 @@ describe('the settings-card contract', () => {
   it('resolves every volatile field to a live handle, which plainConfig unwraps', () => {
     const resolved = Config({ stateDir: '/tmp/edge-connect-contract' }) as unknown as Record<string, unknown>
     // A handle has `get`; a plain value does not. This is what makes a settings
-    // edit visible to a running relay instead of frozen at process start.
+    // edit visible to a running edgeConnect instead of frozen at process start.
     for (const field of FORM_FIELDS) {
       const value = resolved[field]
       const isHandle = typeof (value as { get?: unknown })?.get === 'function'

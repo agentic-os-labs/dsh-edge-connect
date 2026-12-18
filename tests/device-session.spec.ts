@@ -4,7 +4,7 @@
  * the configuration plane is pinned to loopback.
  *
  * Every remote request here comes from this test over loopback carrying
- * `X-Forwarded-For`, which the relay treats as network traffic: it needs a
+ * `X-Forwarded-For`, which Edge Connect treats as network traffic: it needs a
  * credential like any phone would. A request without that header is the
  * operator at the machine, and is used only where the operator is the point.
  */
@@ -29,7 +29,7 @@ import { certificateSans, loadCertificate } from '../src/tls.ts'
 /** The RFC 6455 handshake GUID, so the fake upstream can answer a real upgrade. */
 const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11'
 
-/** What makes a loopback request network traffic to the relay. */
+/** What makes a loopback request network traffic to Edge Connect. */
 const REMOTE = { 'x-forwarded-for': '192.168.1.50' } as const
 
 /** How the fake harness answers `settings/describe`. */
@@ -52,7 +52,7 @@ let describeMode: DescribeMode = 'normal'
 let dir: string
 let store: EdgeConnectStore
 let auth: Authenticator
-let relay: EdgeConnectListener
+let edgeConnect: EdgeConnectListener
 let extraListeners: EdgeConnectListener[] = []
 let base: string
 
@@ -103,7 +103,7 @@ function startUpstream(): Promise<void> {
       `Sec-WebSocket-Accept: ${accept}`,
       '', '',
     ].join('\r\n'))
-    // One frame the relay must carry down, and then the downlink stays open,
+    // One frame Edge Connect must carry down, and then the downlink stays open,
     // the way the harness's mux does.
     socket.write(Buffer.from([0x81, 0x02, 0x68, 0x69]))
   })
@@ -158,9 +158,9 @@ function configFor(overrides: Partial<EdgeConnectConfig> = {}): EdgeConnectConfi
   }) as Parameters<typeof plainConfig>[0])
 }
 
-/** Start the relay under test, replacing the one beforeEach started. */
+/** Start Edge Connect under test, replacing the one beforeEach started. */
 async function restartEdgeConnect(overrides: Partial<EdgeConnectConfig> = {}): Promise<EdgeRuntime> {
-  await relay.close()
+  await edgeConnect.close()
   auth.dispose()
   const config = configFor(overrides)
   auth = new Authenticator(store, config)
@@ -170,8 +170,8 @@ async function restartEdgeConnect(overrides: Partial<EdgeConnectConfig> = {}): P
     target: { host: '127.0.0.1', port: upstreamPort, timeoutMs: 5000 },
     log: () => undefined,
   }
-  relay = await startListener({ runtime, bind: '127.0.0.1', port: 0, authorities: ['127.0.0.1', 'localhost'] })
-  base = `http://127.0.0.1:${String(relay.port)}`
+  edgeConnect = await startListener({ runtime, bind: '127.0.0.1', port: 0, authorities: ['127.0.0.1', 'localhost'] })
+  base = `http://127.0.0.1:${String(edgeConnect.port)}`
   return runtime
 }
 
@@ -183,7 +183,7 @@ async function pairDevice(name = 'Phone'): Promise<{ token: string, deviceId: st
   return { token: paired.token, deviceId: paired.device.id }
 }
 
-/** One request to the relay, without following redirects. */
+/** One request to Edge Connect, without following redirects. */
 async function call(path: string, init: { method?: string, headers?: Record<string, string>, body?: string } = {}): Promise<{
   status: number
   headers: Headers
@@ -229,7 +229,7 @@ function envelope(method: string, args: unknown, extra: Record<string, unknown> 
   return JSON.stringify({ type: 'client-request', rpcId: `rpc-${randomBytes(4).toString('hex')}`, method, payload: { args }, ...extra })
 }
 
-/** Post one RPC through the relay. */
+/** Post one RPC through Edge Connect. */
 async function rpc(method: string, body: string, credential: Record<string, string>): Promise<{ status: number, text: string }> {
   const answer = await call(`/api/${method}`, {
     method: 'POST',
@@ -250,7 +250,7 @@ interface OpenSocket {
   readonly closed: Promise<void>
 }
 
-/** Open a WebSocket through the relay and resolve once the upstream's frame arrives. */
+/** Open a WebSocket through Edge Connect and resolve once the upstream's frame arrives. */
 function openUpgrade(port: number, headers: Record<string, string>): Promise<OpenSocket> {
   return new Promise((resolve, reject) => {
     const socket: Socket = connect(port, '127.0.0.1', () => {
@@ -299,18 +299,18 @@ beforeEach(async () => {
   await startUpstream()
   const config = configFor()
   auth = new Authenticator(store, config)
-  relay = await startListener({
+  edgeConnect = await startListener({
     runtime: { auth, config, target: { host: '127.0.0.1', port: upstreamPort, timeoutMs: 5000 }, log: () => undefined },
     bind: '127.0.0.1',
     port: 0,
     authorities: ['127.0.0.1', 'localhost'],
   })
-  base = `http://127.0.0.1:${String(relay.port)}`
+  base = `http://127.0.0.1:${String(edgeConnect.port)}`
 })
 
 afterEach(async () => {
   for (const listener of extraListeners) await listener.close()
-  await relay.close()
+  await edgeConnect.close()
   auth.dispose()
   await store.close()
   for (const socket of upstreamSockets) socket.destroy()
@@ -350,7 +350,7 @@ describe('device to WebView session handoff', () => {
     const page = await call('/', { headers: { ...REMOTE, cookie, accept: 'text/html' } })
     expect(page.status).toBe(200)
     expect(page.text).toBe('harness')
-    // The relay's cookie authenticates to the relay and stops there.
+    // Edge Connect's cookie authenticates to Edge Connect and stops there.
     expect(String(seenAt('/').at(-1)?.headers.cookie ?? '')).not.toContain(DEVICE_COOKIE)
   })
 
@@ -360,7 +360,7 @@ describe('device to WebView session handoff', () => {
     const api = await rpc('session/list', envelope('session/list', {}), { cookie })
     expect(api.status).toBe(200)
     expect(api.text).toContain('forwarded')
-    const socket = await openUpgrade(relay.port, { ...REMOTE, cookie })
+    const socket = await openUpgrade(edgeConnect.port, { ...REMOTE, cookie })
     expect(await stillOpen(socket)).toBe(true)
     socket.socket.destroy()
   })
@@ -468,10 +468,10 @@ describe('unpairing ends the WebView session', () => {
   it('closes that device\'s open WebSockets, and only that device\'s', async () => {
     const phone = await pairDevice('Phone')
     const tablet = await pairDevice('Tablet')
-    const phoneSocket = await openUpgrade(relay.port, { ...REMOTE, cookie: await deviceCookie(phone.token) })
-    const phoneBearer = await openUpgrade(relay.port, { ...REMOTE, authorization: `Bearer ${phone.token}` })
-    const tabletSocket = await openUpgrade(relay.port, { ...REMOTE, authorization: `Bearer ${tablet.token}` })
-    const operatorSocket = await openUpgrade(relay.port, {})
+    const phoneSocket = await openUpgrade(edgeConnect.port, { ...REMOTE, cookie: await deviceCookie(phone.token) })
+    const phoneBearer = await openUpgrade(edgeConnect.port, { ...REMOTE, authorization: `Bearer ${phone.token}` })
+    const tabletSocket = await openUpgrade(edgeConnect.port, { ...REMOTE, authorization: `Bearer ${tablet.token}` })
+    const operatorSocket = await openUpgrade(edgeConnect.port, {})
 
     await auth.revoke(phone.deviceId, Date.now())
     await phoneSocket.closed
@@ -539,7 +539,7 @@ describe('what the WebView cookie is', () => {
     expect((await fetch(`${plain}/`, { headers: { ...REMOTE, authorization: `Bearer ${token}` } })).status).toBe(200)
   })
 
-  it('is marked Secure when the relay serves TLS', async () => {
+  it('is marked Secure when Edge Connect serves TLS', async () => {
     const material = await loadCertificate({
       mode: 'self-signed',
       dir,
@@ -612,7 +612,7 @@ describe('the ui-sync settings namespace under loopback-only', () => {
     expect(parsed.result.value.namespaces.map(entry => entry.ns)).toEqual(['ui-sync'])
     expect(answer.text).not.toContain('privilegedMethods')
     expect(answer.text).not.toContain('apiKey')
-    // The harness saw a request the relay rebuilt: no arguments, nothing else.
+    // The harness saw a request Edge Connect rebuilt: no arguments, nothing else.
     const sent = JSON.parse(seenAt('/api/settings/describe')[0]?.body ?? '{}') as Record<string, unknown>
     expect(sent.method).toBe('settings/describe')
     expect(sent.payload).toEqual({ args: {} })
@@ -659,7 +659,7 @@ describe('the ui-sync settings namespace under loopback-only', () => {
     const { token } = await pairDevice()
     const bearer = { authorization: `Bearer ${token}` }
     // JSON.parse keeps the last duplicate. Either order, the harness receives
-    // only the namespace the relay checked.
+    // only the namespace Edge Connect checked.
     const sneaky = '{"type":"client-request","rpcId":"r1","method":"settings/mutate","payload":{"args":{"ns":"ui-sync","ns":"edge-connect","ops":[]}}}'
     expect((await rpc('settings/mutate', sneaky, bearer)).status).toBe(403)
     const reversed = '{"type":"client-request","rpcId":"r2","method":"settings/mutate","payload":{"args":{"ns":"edge-connect","ns":"ui-sync","ops":[]}}}'
@@ -679,7 +679,7 @@ describe('the ui-sync settings namespace under loopback-only', () => {
       ['settings/mutate', envelope('settings/mutate', { ns: 'ui-sync', ops: 'not-a-list' })],
       ['settings/mutate', envelope('settings/mutate', { ns: 'ui-sync', ops: [], expectedRevision: '3' })],
       // The path says describe, the envelope says mutate: the harness would
-      // refuse the mismatch too, and the relay must not judge either one alone.
+      // refuse the mismatch too, and Edge Connect must not judge either one alone.
       ['settings/describe', envelope('settings/mutate', { ns: 'ui-sync', ops: [] })],
       ['settings/mutate', envelope('settings/describe', {})],
       ['settings/describe', envelope('settings/describe', { ns: 'edge-connect' })],

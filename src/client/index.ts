@@ -1,10 +1,10 @@
 /**
- * The relay's browser half: the configuration page of its row on the
+ * Edge Connect's browser half: the configuration page of its row on the
  * harness's Plugins page.
  *
  * Deliberately small. The page is the only thing this bundle contributes, and
  * everything operational — pairing, the device list, the certificate pin, the
- * password — stays on the relay's own pages, which work before a person is
+ * password — stays on Edge Connect's own pages, which work before a person is
  * signed in and from a device other than this one. A settings page can do
  * neither.
  *
@@ -15,11 +15,11 @@
  *   exists in no current client, and a bundle that injects it never applies —
  *   which also holds the whole web boot on a pending entry.
  * - The page registers into `plugins.row.config`, the seat the Plugins page
- *   gives a row a bundle declares: the relay's row on the `dsh-edge-connect` page
+ *   gives a row a bundle declares: Edge Connect's row on the `dsh-edge-connect` page
  *   gains a configure control that opens this form. `plugins.item` is the
  *   official plugins' list, and the 0.1.5 seat, `settings.plugin.item`, is
  *   gone.
- * - The form is keyed by the **Host entry id** (`relay`) — the row id this
+ * - The form is keyed by the **Host entry id** (`Edge Connect`) — the row id this
  *   bundle's patch declares, which the settings plane also serves as the
  *   namespace. The slot key is that row id prefixed with the package name.
  *
@@ -56,20 +56,20 @@ const CARD_SLOT = 'plugins.row.config'
  *
  * The account popover itself has no seat in harness 0.2.1 — its rows are a
  * hardcoded list in `@deepseek-ai/dsh-client-ui-settings-account` — so this is
- * the supported place to put the relay one click from that menu. See
+ * the supported place to put Edge Connect one click from that menu. See
  * `EdgeConnectFooterAction.tsx`.
  */
 const FOOTER_SLOT = 'sidebar.footer.action'
 
 /**
- * The relay page the sidebar action opens, relative to whatever served it.
+ * Edge Connect page the sidebar action opens, relative to whatever served it.
  *
  * The host half serves `/edge-connect` on the harness's own web server as well as on
  * its listener, so a relative navigation works from every page that loads this
  * bundle: the desktop window (a `dsh-app:` page proxied to the harness), a
- * browser on the machine, and a phone already viewing through the relay.
+ * browser on the machine, and a phone already viewing through Edge Connect.
  */
-const RELAY_PAGES_PATH = '/edge-connect/devices'
+const EDGE_PAGES_PATH = '/edge-connect/devices'
 
 /** The cell this page occupies: `<package name>#<row id>`, as the Plugins page keys rows. */
 const ROW_KEY = `${PACKAGE_NAME}#${EDGE_NAMESPACE}`
@@ -206,7 +206,7 @@ interface EdgeConnectClientContext {
 export const inject = ['slots', 'configForms']
 
 /**
- * Stage the page's edits over the relay namespace and register the page.
+ * Stage the page's edits over Edge Connect namespace and register the page.
  * @param ctx - the browser plugin context.
  */
 export function apply(ctx: EdgeConnectClientContext): void {
@@ -218,7 +218,7 @@ export function apply(ctx: EdgeConnectClientContext): void {
   ctx.effect(() => () => { controller.dispose() }, 'dsh-edge-connect: settings form subscription')
   // `whileServed` ties the page to the Host: it registers once the describe
   // mirror carries the namespace and disposes when it stops, so a deployment
-  // whose relay row is disabled shows no configure control at all, and a
+  // whose Edge Connect row is disabled shows no configure control at all, and a
   // remote browser — served no namespaces — none either. `slots.inject` waits
   // for the Plugins page to declare its slot, since apply order between
   // plugins is unconstrained.
@@ -232,7 +232,7 @@ export function apply(ctx: EdgeConnectClientContext): void {
   )
   // The sidebar action is unconditional: unlike the settings page it is as
   // useful to a paired phone as to this machine, and it needs no namespace to
-  // find the relay. `slots.inject` waits for the sidebar to declare the seat,
+  // find Edge Connect. `slots.inject` waits for the sidebar to declare the seat,
   // so install order against the shell does not matter.
   ctx.effect(
     () => ctx.slots.inject(FOOTER_SLOT, () => ctx.slots.register({
@@ -246,20 +246,20 @@ export function apply(ctx: EdgeConnectClientContext): void {
 }
 
 /**
- * Change the page to the relay's own, in this window.
+ * Change the page to Edge Connect's own, in this window.
  *
  * In place is the point: the host half serves these pages on the harness origin
  * too, so the desktop app's window shows them inside the app rather than
- * handing off to a browser. It is also the only safe navigation — the relay's
+ * handing off to a browser. It is also the only safe navigation — Edge Connect's
  * listener carries a self-signed certificate that the desktop shell cannot load,
  * and a failed main-frame navigation there is fatal.
  */
 function openEdgeConnectPages(): void {
-  window.location.assign(RELAY_PAGES_PATH)
+  window.location.assign(EDGE_PAGES_PATH)
 }
 
 /**
- * The relay page's staged form, bound to the namespace the Host serves.
+ * Edge Connect page's staged form, bound to the namespace the Host serves.
  *
  * `SettingsFormModel` owns the staging, the revision fencing, and the write,
  * but publishes through `bind(project)` and offers no `inject()` of its own —
@@ -272,7 +272,7 @@ class EdgeConnectCardController {
   readonly #store: EdgeConnectCardStore
 
   /**
-   * @param scope - the shared configuration form for the relay entry.
+   * @param scope - the shared configuration form for Edge Connect entry.
    */
   constructor(scope: ConfigFormLike) {
     this.#scope = scope
@@ -311,7 +311,7 @@ class EdgeConnectCardController {
    */
   inject(): { hooks: Record<string, EdgeConnectCardStore> } & EdgeConnectCardActions {
     return {
-      hooks: { relayCard: this.#store },
+      hooks: { edgeConnectCard: this.#store },
       ...this.#form.actions(),
     }
   }

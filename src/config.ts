@@ -1,5 +1,5 @@
 /**
- * The relay's configuration surface.
+ * Edge Connect's configuration surface.
  *
  * Every value two deployments could reasonably want set differently is a field
  * here, per the harness's "no hardcoded tunables" rule: the test is whether
@@ -15,7 +15,7 @@ import z from '@deepseek-ai/schemastery'
 export type TlsMode = 'self-signed' | 'files' | 'off'
 
 /**
- * Which credential classes the relay accepts.
+ * Which credential classes Edge Connect accepts.
  *
  * `password` is a browser sign-in; `device-token` is the bearer credential a
  * paired client presents. Both may be on at once.
@@ -45,7 +45,7 @@ export interface CompatConfig {
    * Extra plain-HTTP listener port for clients that cannot speak TLS.
    *
    * DSH Mobile 0.5.0 hardcodes `http://` for both its RPC calls and its two
-   * WebSocket downlinks, so a TLS-only relay is unreachable by it. Zero
+   * WebSocket downlinks, so a TLS-only Edge Connect is unreachable by it. Zero
    * disables the listener.
    *
    * It accepts a bearer token as readily as an address grant, so it stays
@@ -87,7 +87,7 @@ export interface Config {
   port: number
   /** Directory holding the state file, certificate, and key; supplied by the bundle patch. */
   stateDir: string
-  /** Authorities this relay is reached by, beyond its own bind-derived literals. */
+  /** Authorities Edge Connect is reached by, beyond its own bind-derived literals. */
   trustedHosts: string[]
   /** Extra certificate SANs and QR authorities for a port-forwarded deployment. */
   publicHostnames: string[]
@@ -133,7 +133,7 @@ export interface Config {
    */
   uiSyncSettings: boolean
   /**
-   * Whether this relay may link with another relay as a computer.
+   * Whether Edge Connect may link with another Edge Connect as a computer.
    *
    * On, the Computers page can share this PC by pairing code and connect this
    * PC to another one. Off, `/edge-connect/link` and the peer endpoints answer 404,
@@ -147,14 +147,14 @@ export interface Config {
   /** Upstream response deadline for a proxied request. */
   proxyTimeoutMs: number
   compat: CompatConfig
-  /** Omit the relay certificate pin from pairing JSON when a TLS proxy terminates HTTPS. */
+  /** Omit Edge Connect certificate pin from pairing JSON when a TLS proxy terminates HTTPS. */
   withholdFingerprint: boolean
   /** Optional cloudflared child process managed by this plugin. */
   cloudflareTunnel: CloudflareTunnelConfig
   /**
-   * Add a link to the relay's own pages into the harness web UI.
+   * Add a link to Edge Connect's own pages into the harness web UI.
    *
-   * The relay ships no browser plugin, so without this its pairing, device,
+   * Edge Connect ships no browser plugin, so without this its pairing, device,
    * and password pages are reachable only by typing a path.
    */
   uiLink: boolean
@@ -190,7 +190,7 @@ export interface CompatSchema {
  *
  * `stateDir` is the one field without a handle. It is not on the form: the
  * bundle patch derives it from `dshHomePath('edge-connect')`, and an editable absolute
- * path in a browser form is a way to have the relay write its state somewhere
+ * path in a browser form is a way to have Edge Connect write its state somewhere
  * unexpected.
  */
 export interface ConfigSchema {
@@ -252,7 +252,7 @@ export const Config = z.object({
     .volatile(),
   stateDir: z.string().required(),
   trustedHosts: z.array(String).default([])
-    .description('Extra authorities this relay answers to, beyond those derived from its bind.')
+    .description('Extra authorities Edge Connect answers to, beyond those derived from its bind.')
     .volatile(),
   publicHostnames: z.array(String).default([])
     .description('Extra certificate names and pairing authorities, for a port-forwarded deployment.')
@@ -267,7 +267,7 @@ export const Config = z.object({
     .description('Private key path, required when tls is "files".')
     .volatile(),
   auth: z.union(['password', 'device-token', 'both'] as const).default('both')
-    .description('Credential classes the relay accepts.')
+    .description('Credential classes Edge Connect accepts.')
     .volatile(),
   sessionTtlMs: z.natural().min(60_000).default(43_200_000)
     .description('Lifetime of a browser sign-in cookie, in milliseconds.')
@@ -320,7 +320,7 @@ export const Config = z.object({
       .volatile(),
   }),
   withholdFingerprint: z.boolean().default(false)
-    .description('Omit the relay certificate pin from pairing JSON for a TLS-terminating proxy such as Cloudflare.'),
+    .description('Omit Edge Connect certificate pin from pairing JSON for a TLS-terminating proxy such as Cloudflare.'),
   cloudflareTunnel: z.object({
     enabled: z.boolean().default(false)
       .description('Start and supervise cloudflared with this plugin.'),
@@ -334,7 +334,7 @@ export const Config = z.object({
       .description('Public hostname to show in the settings page; empty reads the first ingress hostname from config.yml.'),
   }),
   uiLink: z.boolean().default(true)
-    .description('Add a link to the relay pages into the harness web UI.')
+    .description('Add a link to Edge Connect pages into the harness web UI.')
     .volatile(),
   mdns: z.boolean().default(true)
     .description('Advertise _dsh._tcp over mDNS.')
@@ -350,7 +350,7 @@ export const Config = z.object({
  * Every `.volatile()` field resolves to a handle rather than a value, so the
  * plugin's own code — which has no business knowing about handles — reads
  * through them here, once, at the boundary. Calling this on every use is the
- * point: it is what makes a settings edit visible to a running relay instead of
+ * point: it is what makes a settings edit visible to a running Edge Connect instead of
  * frozen at the value the process started with.
  *
  * `stateDir` is the one plain field and is copied straight across.

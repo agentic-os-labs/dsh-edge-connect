@@ -3,7 +3,7 @@
  * server.
  *
  * This is the decision that broke the desktop app once: every path redirected
- * to the relay's TLS listener, and an Electron main-frame navigation onto that
+ * to Edge Connect's TLS listener, and an Electron main-frame navigation onto that
  * self-signed certificate is fatal. The rules pinned here are narrow on
  * purpose — documents are served, only the mobile discovery probe redirects,
  * and nothing is served to a request that is not addressed to this machine.

@@ -1,7 +1,7 @@
 /**
  * The plugin's supervised `cloudflared` child process.
  *
- * The tunnel lives and dies with the relay plugin: no Windows service, no
+ * The tunnel lives and dies with Edge Connect plugin: no Windows service, no
  * startup shortcut. If cloudflared exits unexpectedly it is restarted with a
  * capped backoff; an explicit stop prevents any further restart.
  * @module dsh-edge-connect/tunnel

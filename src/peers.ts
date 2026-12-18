@@ -1,7 +1,7 @@
 /**
  * The transport behind computer linking.
  *
- * Two relays on two computers talk to each other over the same TLS listeners
+ * Two Edge Connect instances on two computers talk to each other over the same TLS listeners
  * they serve to browsers. Each side pins the other's SPKI, so a certificate
  * that changes under a link is a hard failure rather than a silent new trust
  * anchor. Calls are server-to-server: no browser cookies, one bearer token per
@@ -10,7 +10,7 @@
  * The pinned request deliberately accepts the peer's self-signed certificate
  * first and then verifies its SPKI itself. Node's default verification cannot
  * be used here for the same reason a paired phone pins a key: there is no CA
- * behind a relay's self-signed certificate.
+ * behind Edge Connect's self-signed certificate.
  * @module dsh-edge-connect/peers
  */
 
@@ -51,7 +51,7 @@ export function isFingerprint(value: string): boolean {
 }
 
 /**
- * Normalize a relay's origin for storage, refusing anything a link cannot use.
+ * Normalize Edge Connect's origin for storage, refusing anything a link cannot use.
  *
  * A link needs a TLS origin reachable from the other computer. Loopback names
  * this machine itself, and link-local or unspecified addresses reach nothing
@@ -91,7 +91,7 @@ export interface PeerResponse {
   readonly fingerprint?: string
 }
 
-/** One call to a linked relay. */
+/** One call to a linked Edge Connect. */
 export interface PeerRequestOptions {
   /** The peer's stored origin. */
   readonly origin: string
@@ -116,7 +116,7 @@ function sameString(left: string, right: string): boolean {
 }
 
 /**
- * Call one linked relay over pinned TLS.
+ * Call one linked Edge Connect over pinned TLS.
  * @param options - where, how, and how long.
  * @returns the answer, with the fingerprint that was actually presented.
  * @throws {Error} with message `pin-mismatch`, `timeout`, or `response-too-large`,
@@ -132,7 +132,7 @@ export function peerRequest(options: PeerRequestOptions): Promise<PeerResponse> 
       path: `${url.pathname}${url.search}`,
       method: options.method,
       // Verified below against the pin. Without this switch a self-signed
-      // relay could never be called at all.
+      // Edge Connect could never be called at all.
       rejectUnauthorized: false,
       minVersion: 'TLSv1.2',
       headers: {
@@ -184,7 +184,7 @@ export function peerRequest(options: PeerRequestOptions): Promise<PeerResponse> 
 /**
  * One-use nonces for the open handoff.
  *
- * Held in memory on purpose: a relay restart invalidates every outstanding
+ * Held in memory on purpose: Edge Connect restart invalidates every outstanding
  * handoff, which is the safe direction, and nothing here outlives a minute.
  */
 export class OpenNonceStore {
@@ -192,7 +192,7 @@ export class OpenNonceStore {
 
   /**
    * Mint a nonce for one peer.
-   * @param peerId - the linked computer opening this relay.
+   * @param peerId - the linked computer opening Edge Connect.
    * @param now - current epoch millis.
    * @param ttlMs - how long it stays claimable.
    * @returns the opaque nonce.

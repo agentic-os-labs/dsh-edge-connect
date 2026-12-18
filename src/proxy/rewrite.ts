@@ -1,13 +1,13 @@
 /**
- * Header translation between the relay's edge and the loopback harness.
+ * Header translation between Edge Connect's edge and the loopback harness.
  *
  * Two jobs. The first is ordinary proxy hygiene: hop-by-hop headers belong to
  * one connection and must not be forwarded onto another.
  *
  * The second is the deliberate one. The harness answers `/api` only to a
  * loopback authority, and pins its configuration plane to the same test, so
- * the relay presents itself as loopback. That rewrite is only safe because the
- * relay has already applied its own fence to the original headers — see
+ * Edge Connect presents itself as loopback. That rewrite is only safe because the
+ * Edge Connect has already applied its own fence to the original headers — see
  * `fence.ts`. Rewriting before that check would hand every rebound page a
  * loopback identity.
  * @module dsh-edge-connect/proxy/rewrite
@@ -31,17 +31,17 @@ const HOP_BY_HOP = new Set([
 ])
 
 /**
- * Headers carrying the relay's own credentials. They authenticate the client
- * to the relay and mean nothing upstream, so they stop here rather than
+ * Headers carrying Edge Connect's own credentials. They authenticate the client
+ * to Edge Connect and mean nothing upstream, so they stop here rather than
  * travelling on to a process that does not expect them.
  *
  * `cookie` is stripped and then *replaced*: from harness 0.1.2 the upstream
  * wants a browser session of its own, and the one the client sent is the
- * relay's, signed with a different secret for a different authority. Passing it
- * through would be as useless as passing nothing, and would leak the relay's
+ * Edge Connect's, signed with a different secret for a different authority. Passing it
+ * through would be as useless as passing nothing, and would leak Edge Connect's
  * session into a process that has no business seeing it.
  */
-const RELAY_ONLY = new Set(['authorization', 'cookie'])
+const EDGE_CONNECT_ONLY = new Set(['authorization', 'cookie'])
 
 /**
  * Build the header map for one upstream request.
@@ -74,13 +74,13 @@ export function upstreamHeaders(
   for (const [name, value] of Object.entries(headers)) {
     if (value === undefined) continue
     const lower = name.toLowerCase()
-    if (dropped.has(lower) || RELAY_ONLY.has(lower)) continue
+    if (dropped.has(lower) || EDGE_CONNECT_ONLY.has(lower)) continue
     if (lower === 'host' || lower === 'origin' || lower === 'referer') continue
     out[lower] = value
   }
 
   out.host = loopbackAuthority
-  // After the strip, so the relay's own cookie can never survive into it.
+  // After the strip, so Edge Connect's own cookie can never survive into it.
   if (options.cookie !== undefined) out.cookie = options.cookie
   // The harness compares Origin against Host when a browser attaches one, so a
   // forwarded edge Origin would fail that comparison after the Host rewrite.

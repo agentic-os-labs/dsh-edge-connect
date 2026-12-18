@@ -11,7 +11,7 @@ You'll need harness 0.1.7-rc.2 or later for dsh-edge-connect 0.3. On an older ha
 | Harness home | `~/.dsh` (`C:\Users\<you>\.dsh` on Windows), or `$DSH_HOME` if you set it |
 | Your web profile | `<home>/profiles/web/` |
 | Your own config file | `<home>/profiles/web/cordis.patch.yml` |
-| The relay's data (state, certificate, key) | `<home>/edge-connect/` |
+| Edge Connect's data (state, certificate, key) | `<home>/edge-connect/` |
 
 `npx @deepseek-ai/dsh web` is short for `--profile web`. `npx @deepseek-ai/dsh plugin --profile web <args>` runs pnpm inside the profile directory with your `<args>`, so any pnpm command works there.
 
@@ -28,11 +28,11 @@ Open `~/.dsh/profiles/web/cordis.patch.yml`. If you see a row like this one, del
     port: 3080
 ```
 
-That's the DSH Mobile LAN patch. It serves your agent to your whole network with no sign-in, and the relay replaces it. While the row is there, the relay refuses to load and prints:
+That's the DSH Mobile LAN patch. It serves your agent to your whole network with no sign-in, and Edge Connect replaces it. While the row is there, Edge Connect refuses to load and prints:
 
 ```
 dsh-edge-connect: the harness web server is bound to 0.0.0.0, so it is already
-reachable without going through this relay, which would protect nothing.
+reachable without going through Edge Connect, which would protect nothing.
 ```
 
 If deleting the row leaves only comments in the file, add an empty list on its own line. The loader expects a YAML list, and a file with only comments counts as empty:
@@ -50,7 +50,7 @@ npx @deepseek-ai/dsh web --dump-config
 
 The `webserver` row should say `host: 127.0.0.1`.
 
-## Step 2: Install the relay
+## Step 2: Install Edge Connect
 
 ```sh
 npx @deepseek-ai/dsh plugin --profile web add dsh-edge-connect
@@ -90,7 +90,7 @@ A running harness keeps the plugins it started with, so stop it with Ctrl+C and 
 npx @deepseek-ai/dsh web
 ```
 
-You should see the relay's lines before the usual harness URL:
+You should see Edge Connect's lines before the usual harness URL:
 
 ```
 [dsh-edge-connect] listening on https://127.0.0.1:3443 https://10.0.1.20:3443 (harness on 127.0.0.1:3080)
@@ -98,7 +98,7 @@ You should see the relay's lines before the usual harness URL:
 dsh web: http://127.0.0.1:3080
 ```
 
-The relay lists every address your machine has. If you use VirtualBox, WSL, or a VPN, their network adapters show up too. Pick the address on the same network as your phone; `ipconfig` (or `ip addr`) tells you which is which.
+Edge Connect lists every address your machine has. If you use VirtualBox, WSL, or a VPN, their network adapters show up too. Pick the address on the same network as your phone; `ipconfig` (or `ip addr`) tells you which is which.
 
 ## Step 4: Set a password
 
@@ -106,11 +106,11 @@ On the machine running the harness, open `https://127.0.0.1:3443/edge-connect/pa
 
 Your browser will warn you about the certificate. That's normal with the default self-signed certificate, so accept it for now. [Certificates](CONFIGURATION.md#certificates) explains how to make the warning go away.
 
-Until a password is set, this page only opens from the harness machine, so nobody else on your network can get there first and claim the relay.
+Until a password is set, this page only opens from the harness machine, so nobody else on your network can get there first and claim Edge Connect.
 
 Choose a long password. Anyone who signs in can run commands on this computer, because that's what the agent does. The minimum is 10 characters, but treat that as a floor. You can change the password later from the same page, which is linked from `/edge-connect/devices`.
 
-You'll notice the relay never asks you to sign in on this machine. Whoever sits at this keyboard already has a shell, so a password here wouldn't protect anything, and `https://127.0.0.1:3443/` takes you straight to the harness. To see the sign-in page, open the relay from another device.
+You'll notice Edge Connect never asks you to sign in on this machine. Whoever sits at this keyboard already has a shell, so a password here wouldn't protect anything, and `https://127.0.0.1:3443/` takes you straight to the harness. To see the sign-in page, open Edge Connect from another device.
 
 ## Step 5: Pair your phone
 
@@ -126,9 +126,9 @@ Your phone's browser can now open the full harness UI at `https://<your-lan-ip>:
 
 ### DSH Mobile 0.8.0 and later
 
-Pair inside the app; there's nothing else to configure. Open **Relay → Pair a relay**, then scan the QR code from `/edge-connect/pair`, or type the address and the 8-digit code. The app keeps a real token, uses HTTPS, and pins the relay's key.
+Pair inside the app; there's nothing else to configure. Open the app's pairing screen, then scan the QR code from `/edge-connect/pair`, or type the address and the 8-digit code. The app keeps a real token, uses HTTPS, and pins Edge Connect's key.
 
-Once every app you use is paired, turn off the compatibility bridge by adding this to the `relay` row's `config` (see [the config file](CONFIGURATION.md#the-config-file)):
+Once every app you use is paired, turn off the compatibility bridge by adding this to the `edge-connect` row's `config` (see [the config file](CONFIGURATION.md#the-config-file)):
 
 ```yaml
 compat:
@@ -153,7 +153,7 @@ Then:
 
 Pairing from the browser records your phone's network address, and the app gets in because it connects from that same address.
 
-That's weaker than a real credential, and the relay treats it that way. It only works on private addresses, lasts one day by default, disappears when you revoke the device, and never reaches the harness settings or credentials. It also stops working when your phone's address changes, for example when you switch between Wi-Fi and mobile data or the router renews its lease. When that happens, pair again.
+That's weaker than a real credential, and Edge Connect treats it that way. It only works on private addresses, lasts one day by default, disappears when you revoke the device, and never reaches the harness settings or credentials. It also stops working when your phone's address changes, for example when you switch between Wi-Fi and mobile data or the router renews its lease. When that happens, pair again.
 
 Updating to 0.8.0 is the better fix.
 
@@ -161,14 +161,14 @@ Updating to 0.8.0 is the better fix.
 
 ## What's next
 
-- **Relay settings** are at **Plugins → dsh-edge-connect → Configure** on the harness machine. Pairing, devices, and the password live on the relay's own pages, which a small **Relay** link in the corner of the harness UI opens when you are viewing it through the relay. See [Configuration](CONFIGURATION.md) for the full list of options.
-- **The certificate warning** goes away once you give the relay a certificate your browser trusts. See [Certificates](CONFIGURATION.md#certificates).
-- **Reaching the relay from outside your home network** takes a few extra precautions. See [Reaching the relay from the internet](CONFIGURATION.md#reaching-the-relay-from-the-internet).
+- **Edge Connect settings** are at **Plugins → dsh-edge-connect → Configure** on the harness machine. Pairing, devices, and the password live on Edge Connect's own pages, which a small **Edge Connect** link in the corner of the harness UI opens when you are viewing it through Edge Connect. See [Configuration](CONFIGURATION.md) for the full list of options.
+- **The certificate warning** goes away once you give Edge Connect a certificate your browser trusts. See [Certificates](CONFIGURATION.md#certificates).
+- **Reaching Edge Connect from outside your home network** takes a few extra precautions. See [Reaching Edge Connect from the internet](CONFIGURATION.md#reaching-edge-connect-from-the-internet).
 - **Something not working?** See [Troubleshooting](TROUBLESHOOTING.md).
 
 ## Turning it off
 
-To skip the relay for a single run, keep it installed and set `DSH_EDGE_CONNECT_DISABLE=1`:
+To skip Edge Connect for a single run, keep it installed and set `DSH_EDGE_CONNECT_DISABLE=1`:
 
 ```sh
 DSH_EDGE_CONNECT_DISABLE=1 npx @deepseek-ai/dsh web

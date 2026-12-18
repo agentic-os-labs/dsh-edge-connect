@@ -1,5 +1,5 @@
 /**
- * The relay's own endpoints, everything under `/edge-connect`.
+ * Edge Connect's own endpoints, everything under `/edge-connect`.
  *
  * These are the pages and the small JSON API that gate the proxy: sign-in,
  * device enrolment, the device list, and revocation. Nothing here is
@@ -52,14 +52,14 @@ export interface RouteContext {
   readonly config: Config
   readonly identity: Identity
   readonly address: string
-  /** Origin the client reached this relay on, for links and the QR payload. */
+  /** Origin the client reached Edge Connect on, for links and the QR payload. */
   readonly origin: string
   /**
-   * The machine's network addresses a phone could reach this relay at, best
+   * The machine's network addresses a phone could reach Edge Connect at, best
    * guess first, each carrying the label the picker shows.
    *
    * Called when the pairing page renders rather than stored, so an adapter
-   * that joined a network after the relay started (a VPN, Tailscale) is
+   * that joined a network after Edge Connect started (a VPN, Tailscale) is
    * offered without restarting the harness. The page is usually opened on the
    * machine itself, whose own origin is loopback — an address no phone can
    * reach — so these are the alternatives the QR and the address picker use;
@@ -163,7 +163,7 @@ function refuse(req: IncomingMessage, res: ServerResponse, message: string): voi
 
 /**
  * Render the QR carrying an invitation.
- * @param context - the relay's origins and certificate identity.
+ * @param context - Edge Connect's origins and certificate identity.
  * @param code - the live invitation.
  * @param selected - the origin the QR should name: one a phone can reach.
  * @param options - every reachable origin, selected first, for clients that
@@ -197,7 +197,7 @@ async function renderQr(
  * @param req - the inbound request.
  * @param res - the response, owned entirely by this call.
  * @param url - the parsed request URL.
- * @param context - the relay's live state for this request.
+ * @param context - Edge Connect's live state for this request.
  * @returns resolution once the response is finished.
  */
 export async function handleEdgeRoute(
@@ -275,7 +275,7 @@ export async function handleEdgeRoute(
   if (path === '/edge-connect/password' && method === 'POST') {
     // Setting the first password is a loopback-only act: until one exists
     // there is nothing to authenticate against, so accepting it from the
-    // network would let whoever reaches the port first claim the relay.
+    // network would let whoever reaches the port first claim Edge Connect.
     if (auth.hasPassword ? !isOperator(identity) : identity.credential !== 'loopback') {
       refuse(req, res, 'Set the password from the machine running the harness.')
       return
@@ -361,7 +361,7 @@ export async function handleEdgeRoute(
       // loopback. A QR naming that address scans fine and then cannot connect,
       // so the operator picks (or the heuristic guesses) a network origin.
       // Read the addresses now: the previous snapshot went stale the moment
-      // the machine joined a network the relay had not seen at startup.
+      // the machine joined a network Edge Connect had not seen at startup.
       const options = pairingOriginOptions(context.origin, context.pairingAddresses())
       const requested = url.searchParams.get('origin')
       const selected = requested !== null && options.some(option => option.origin === requested)
@@ -533,7 +533,7 @@ export async function handleEdgeRoute(
     // A redirect, not the interstitial the computer handoff uses: the app
     // starts this navigation itself, so the chain is same-site and the Strict
     // cookie rides the very next request, and a transparent WebView would
-    // otherwise flash a relay page over the chat. No-referrer keeps the spent
+    // otherwise flash Edge Connect page over the chat. No-referrer keeps the spent
     // code out of the next request's headers.
     sendRedirect(res, entered.next, { 'set-cookie': cookie, 'referrer-policy': 'no-referrer' })
     return
@@ -574,11 +574,11 @@ export async function handleEdgeRoute(
     // The harness-origin copy of this page is the desktop app's window. A
     // redirect there onto another computer's self-signed certificate is a
     // failed main-frame navigation, which Electron reports as a crash and the
-    // app restarts onto. The link still works from a browser on the relay's
+    // app restarts onto. The link still works from a browser on Edge Connect's
     // own address, which is what the page tells the person to use.
     if (!context.secure) {
       sendHtml(res, 400, await renderComputers(context, {
-        error: 'Open from a browser at this PC\'s relay address. The harness window cannot load another computer\'s self-signed certificate.',
+      error: 'Open from a browser at this PC\'s Edge Connect address. The harness window cannot load another computer\'s self-signed certificate.',
       }))
       return
     }
@@ -676,5 +676,5 @@ export async function handleEdgeRoute(
     sendJson(res, 404, { error: 'not-found' })
     return
   }
-  sendHtml(res, 404, messagePage({ title: 'Not found', message: 'No such relay endpoint.', kind: 'error' }))
+    sendHtml(res, 404, messagePage({ title: 'Not found', message: 'No such Edge Connect endpoint.', kind: 'error' }))
 }

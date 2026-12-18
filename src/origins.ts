@@ -13,7 +13,7 @@
  * is the network the phone is on. Nothing here can know which — a virtual
  * machine adapter, a VPN, and the real Ethernet port all look like addresses —
  * so this module offers an ordering as a best guess and keeps the whole list so
- * the operator can pick. It deliberately mirrors what the relay logs at
+ * the operator can pick. It deliberately mirrors what Edge Connect logs at
  * startup, so the address in the QR is one the operator can see named.
  *
  * Each address also carries the label the picker shows. A raw
@@ -39,7 +39,7 @@ export interface NetworkEntry {
 /** The interface map, as `node:os.networkInterfaces()` returns it. */
 export type NetworkMap = Readonly<Record<string, readonly NetworkEntry[] | undefined>>
 
-/** One address a device could reach this relay at, with the label a person reads. */
+/** One address a device could reach Edge Connect at, with the label a person reads. */
 export interface PairingAddress {
   /** `scheme://host:port`, ready for a QR payload or a form value. */
   readonly origin: string
@@ -87,7 +87,7 @@ const TAILSCALE_V4_SECOND_MAX = 127
 const TAILSCALE_V6 = /^fd7a:115c:a1e0:/i
 
 /**
- * The origins a phone could plausibly reach this relay at, best guess first.
+ * The origins a phone could plausibly reach Edge Connect at, best guess first.
  * @param interfaces - the interface map; injectable so the ordering is testable.
  * @param scheme - the primary listener's scheme.
  * @param port - the primary listener's port.

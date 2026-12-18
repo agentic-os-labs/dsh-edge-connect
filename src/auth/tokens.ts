@@ -71,7 +71,7 @@ export function mintLinkId(): string {
 
 /**
  * Hash a bearer token for storage and for the in-memory lookup index.
- * @param signingKey - the relay's current signing key.
+ * @param signingKey - Edge Connect's current signing key.
  * @param token - the bearer token as presented.
  * @returns the keyed hash, hex.
  */
@@ -81,7 +81,7 @@ export function hashToken(signingKey: string, token: string): string {
 
 /**
  * Sign a set of session claims into a cookie value.
- * @param signingKey - the relay's current signing key.
+ * @param signingKey - Edge Connect's current signing key.
  * @param claims - the claims to carry.
  * @returns `<payload>.<signature>`, both base64url.
  */
@@ -98,7 +98,7 @@ export function signSession(signingKey: string, claims: SessionClaims): string {
  * otherwise make a long-lived cookie appear freshly issued or instantly
  * expired, so a cookie claiming to be issued in the future is refused rather
  * than trusted.
- * @param signingKey - the relay's current signing key.
+ * @param signingKey - Edge Connect's current signing key.
  * @param value - the cookie value as presented.
  * @param now - current epoch millis.
  * @returns the claims, or undefined when the value is forged, malformed, or expired.

@@ -46,7 +46,7 @@ try {
     writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`)
     console.warn(
       'dsh-edge-connect: the browser half did not build, so the settings card is disabled for this install. '
-      + 'The relay itself is unaffected; its pages are at /edge-connect/devices.',
+      + 'Edge Connect itself is unaffected; its pages are at /edge-connect/devices.',
     )
   }
 } catch (error) {

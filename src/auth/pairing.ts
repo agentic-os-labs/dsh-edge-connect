@@ -8,7 +8,7 @@
  * confused deputy the rest of this plugin exists to avoid.
  *
  * A code is single use, expires on a short window, and is compared in constant
- * time. Claiming one mints a bearer token whose hash is all the relay stores.
+ * time. Claiming one mints a bearer token whose hash is all Edge Connect stores.
  * @module dsh-edge-connect/auth/pairing
  */
 
@@ -85,7 +85,7 @@ export class PairingWindow {
   }
 }
 
-/** What a QR code carries, and what a client needs to reach and trust the relay. */
+/** What a QR code carries, and what a client needs to reach and trust Edge Connect. */
 export interface PairingPayload {
   /** Payload format version. */
   readonly v: 1
@@ -94,7 +94,7 @@ export interface PairingPayload {
   /** Primary origin, including scheme and port. Always the one to try first. */
   readonly url: string
   /**
-   * Other origins that serve this same relay, most likely first.
+   * Other origins that serve this same Edge Connect, most likely first.
    *
    * Present when the machine has more than one network address. A client that
    * knows this field may fail over to the next origin when `url` does not
@@ -104,7 +104,7 @@ export interface PairingPayload {
   readonly urls?: readonly string[]
   /** Plain-HTTP origin for clients that cannot speak TLS; absent when none is listening. */
   readonly plainUrl?: string
-  /** SHA-256 of the DER SubjectPublicKeyInfo, base64; absent when the relay serves plaintext. */
+  /** SHA-256 of the DER SubjectPublicKeyInfo, base64; absent when Edge Connect serves plaintext. */
   readonly fingerprint?: string
   /** The single-use enrolment code. */
   readonly code: string
@@ -114,7 +114,7 @@ export interface PairingPayload {
 
 /**
  * Build the payload a QR code or a copied link carries.
- * @param parts - the relay's reachable origins, certificate identity, and live code.
+ * @param parts - Edge Connect's reachable origins, certificate identity, and live code.
  * @returns the payload, ready to serialize.
  */
 export function pairingPayload(parts: {

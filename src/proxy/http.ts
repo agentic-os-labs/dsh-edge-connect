@@ -26,7 +26,7 @@ export interface UpstreamTarget {
    * Asked **per request**, never captured when the listener bound: a cold
    * start mounts this plugin before the harness has written its signing
    * secret, and a value captured then would leave every later request
-   * unauthenticated — the relay's own pages working while every proxied call
+   * unauthenticated — Edge Connect's own pages working while every proxied call
    * is answered 401. Undefined only in tests that stand in for a harness with
    * no authentication at all.
    */

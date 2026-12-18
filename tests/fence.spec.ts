@@ -1,5 +1,5 @@
 /**
- * The fence is the relay's whole defence against a rebound page, because
+ * The fence is Edge Connect's whole defence against a rebound page, because
  * proxying rewrites `Host` to loopback and the harness's own fence therefore
  * sees every request as local. These cases pin the vectors it must refuse.
  */
@@ -9,10 +9,10 @@ import {
   checkFence,
   isLoopbackHostname,
   isPrivateAddress,
-  relayAuthorities,
+  edgeConnectAuthorities,
 } from '../src/fence.ts'
 
-const AUTHORITIES = ['127.0.0.1', 'localhost', '192.168.1.5', 'relay.example.com:8443']
+const AUTHORITIES = ['127.0.0.1', 'localhost', '192.168.1.5', 'edge-connect.example.com:8443']
 
 describe('checkFence', () => {
   it('admits a loopback host with no browser markers', () => {
@@ -30,7 +30,7 @@ describe('checkFence', () => {
 
   it('admits the Android emulator host alias, but only from a direct loopback peer', () => {
     // 10.0.2.2 is NAT'd to this machine's loopback from inside the emulator and never appears on
-    // an interface here, so the relay cannot discover it and an operator should not have to
+    // an interface here, so Edge Connect cannot discover it and an operator should not have to
     // declare it. Arriving on a loopback socket is what makes it identifiable.
     expect(checkFence(
       { headers: { host: '10.0.2.2:3443' }, directLoopbackPeer: true },
@@ -39,7 +39,7 @@ describe('checkFence', () => {
   })
 
   it('refuses the emulator alias from anywhere but a direct loopback peer', () => {
-    // A reverse proxy also connects from loopback. Without this gate, Funnel fronting the relay
+    // A reverse proxy also connects from loopback. Without this gate, Funnel fronting Edge Connect
     // would hand every client on the internet an authority the fence never checked.
     expect(checkFence(
       { headers: { host: '10.0.2.2:3443' }, directLoopbackPeer: false },
@@ -99,8 +99,8 @@ describe('checkFence', () => {
   })
 
   it('honours an exact-port grant only on that port', () => {
-    expect(checkFence({ headers: { host: 'relay.example.com:8443' } }, AUTHORITIES)).toBeUndefined()
-    expect(checkFence({ headers: { host: 'relay.example.com:9443' } }, AUTHORITIES)).toBe('untrusted-host')
+    expect(checkFence({ headers: { host: 'edge-connect.example.com:8443' } }, AUTHORITIES)).toBeUndefined()
+    expect(checkFence({ headers: { host: 'edge-connect.example.com:9443' } }, AUTHORITIES)).toBe('untrusted-host')
   })
 
   it('refuses an unparsable authority rather than guessing', () => {
@@ -110,20 +110,20 @@ describe('checkFence', () => {
 
 describe('assertTrustedAuthority', () => {
   it('accepts bare canonical authorities', () => {
-    expect(() => { assertTrustedAuthority('relay.example.com') }).not.toThrow()
-    expect(() => { assertTrustedAuthority('relay.example.com:8443') }).not.toThrow()
+    expect(() => { assertTrustedAuthority('edge-connect.example.com') }).not.toThrow()
+    expect(() => { assertTrustedAuthority('edge-connect.example.com:8443') }).not.toThrow()
     expect(() => { assertTrustedAuthority('192.168.1.5') }).not.toThrow()
   })
 
   it('refuses anything parsing would silently rewrite', () => {
     // A path would authorize more than the operator wrote.
-    expect(() => { assertTrustedAuthority('relay.example.com/admin') }).toThrow()
+    expect(() => { assertTrustedAuthority('edge-connect.example.com/admin') }).toThrow()
     // Userinfo would authorize the embedded hostname instead.
-    expect(() => { assertTrustedAuthority('user@relay.example.com') }).toThrow()
+    expect(() => { assertTrustedAuthority('user@edge-connect.example.com') }).toThrow()
     // A zero-padded port would widen an intended exact-port grant to every port.
-    expect(() => { assertTrustedAuthority('relay.example.com:08443') }).toThrow()
+    expect(() => { assertTrustedAuthority('edge-connect.example.com:08443') }).toThrow()
     expect(() => { assertTrustedAuthority('0x7f.0.0.1') }).toThrow()
-    expect(() => { assertTrustedAuthority('  relay.example.com') }).toThrow()
+    expect(() => { assertTrustedAuthority('  edge-connect.example.com') }).toThrow()
   })
 })
 
@@ -132,7 +132,7 @@ describe('isLoopbackHostname', () => {
     for (const name of ['localhost', '[::1]', '127.0.0.1', '127.13.9.2']) {
       expect(isLoopbackHostname(name), name).toBe(true)
     }
-    for (const name of ['128.0.0.1', '192.168.1.5', 'relay.example.com', '127.0.0']) {
+    for (const name of ['128.0.0.1', '192.168.1.5', 'edge-connect.example.com', '127.0.0']) {
       expect(isLoopbackHostname(name), name).toBe(false)
     }
   })
@@ -157,12 +157,12 @@ describe('isPrivateAddress', () => {
   })
 })
 
-describe('relayAuthorities', () => {
+describe('edgeConnectAuthorities', () => {
   it('always includes loopback and deduplicates', () => {
-    const authorities = relayAuthorities({ trustedHosts: ['relay.example.com'], publicHostnames: ['relay.example.com'] })
+    const authorities = edgeConnectAuthorities({ trustedHosts: ['edge-connect.example.com'], publicHostnames: ['edge-connect.example.com'] })
     expect(authorities).toContain('127.0.0.1')
     expect(authorities).toContain('localhost')
-    expect(authorities.filter(entry => entry === 'relay.example.com')).toHaveLength(1)
+    expect(authorities.filter(entry => entry === 'edge-connect.example.com')).toHaveLength(1)
   })
 })
 
@@ -175,7 +175,7 @@ describe('cross-site navigations', () => {
 
   it('admits a top-level GET — typing the address, or following a link here', () => {
     // Chrome marks a navigation from the new-tab page cross-site. Refusing it
-    // would make the relay unreachable by the ordinary way of reaching a page.
+    // would make Edge Connect unreachable by the ordinary way of reaching a page.
     expect(checkFence({
       headers: { host: '127.0.0.1:3443', ...navigation },
       method: 'GET',

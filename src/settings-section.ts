@@ -1,5 +1,5 @@
 /**
- * Following edits to the relay's configuration.
+ * Following edits to Edge Connect's configuration.
  *
  * **How settings work from dsh 0.1.7, which is not how they worked before.**
  *
@@ -10,7 +10,7 @@
  * entry's own `id` as the namespace, and edits only the fields the schema
  * marks `.volatile()`. A write lands in the profile patch document.
  *
- * So there is nothing to register here. The namespace is `relay`, the row id
+ * So there is nothing to register here. The namespace is `Edge Connect`, the row id
  * this bundle's patch declares, and it exists as soon as the row does — see
  * the default export in `src/index.ts` for the half of that contract which is
  * easy to miss and leaves no error behind.
@@ -18,7 +18,7 @@
  * What is left is to **follow the changes**. When an edit touches only
  * volatile fields the loader does not remount the plugin: it writes the new
  * values into the live handles the plugin was given and emits
- * `loader/volatile-update` to that plugin alone. The relay's listeners are
+ * `loader/volatile-update` to that plugin alone. Edge Connect's listeners are
  * built from those values, so the event has to reach the supervisor — and
  * rebinding listeners is exactly the kind of side effect that must not happen
  * while the plugin is unloading. An edit that also changes an ordinary field
@@ -60,12 +60,12 @@ function isUnloading(ctx: Context): boolean {
 }
 
 /**
- * Call [onChange] whenever an edit changes the relay's volatile configuration.
+ * Call [onChange] whenever an edit changes Edge Connect's volatile configuration.
  *
  * The subscription belongs to the plugin's fiber and is released with it. A
  * deployment without the 0.1.7 settings plane never fires the event, and the
- * relay simply runs under the configuration it was composed with.
- * @param ctx - the relay's plugin context.
+ * Edge Connect simply runs under the configuration it was composed with.
+ * @param ctx - Edge Connect's plugin context.
  * @param onChange - called after the new values are readable through the handles.
  */
 export function followSettings(ctx: Context, onChange: () => void): void {

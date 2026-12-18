@@ -1,18 +1,18 @@
 /**
- * Small HTTP helpers shared by the relay's own routes.
+ * Small HTTP helpers shared by Edge Connect's own routes.
  *
  * Bodies here are forms and short JSON documents, never proxied traffic, so
  * they are read into memory against a hard cap. Anything larger is a mistake
- * or an attack, not a request this relay serves.
+ * or an attack, not a request Edge Connect serves.
  * @module dsh-edge-connect/wire
  */
 
 import type { IncomingMessage, ServerResponse } from 'node:http'
 
-/** Ceiling on a request body the relay parses itself. */
+/** Ceiling on a request body Edge Connect parses itself. */
 const MAX_BODY_BYTES = 64 * 1024
 
-/** Cache directives for every relay-owned response: none of it may be stored. */
+/** Cache directives for every Edge Connect-owned response: none of it may be stored. */
 const NO_STORE = 'no-store, no-cache, must-revalidate, private'
 
 /**
@@ -130,7 +130,7 @@ export function sendRedirect(
 }
 
 /**
- * Build the `Set-Cookie` value for the relay's session cookie.
+ * Build the `Set-Cookie` value for Edge Connect's session cookie.
  * @param options.name - cookie name.
  * @param options.value - cookie value; an empty value clears the cookie.
  * @param options.maxAgeSeconds - lifetime; zero clears the cookie.
@@ -147,7 +147,7 @@ export function sessionCookie(options: {
     `${options.name}=${encodeURIComponent(options.value)}`,
     'Path=/',
     'HttpOnly',
-    // Strict rather than Lax: every relay form is same-origin, and a Lax
+    // Strict rather than Lax: every Edge Connect form is same-origin, and a Lax
     // cookie would ride along on a top-level navigation another site initiated.
     'SameSite=Strict',
     `Max-Age=${String(options.maxAgeSeconds)}`,

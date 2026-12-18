@@ -1,7 +1,7 @@
 /**
  * Computer linking, end to end over real listeners.
  *
- * The tests run two relays: the code under test, and a small peer that plays
+ * The tests run two Edge Connect instances: the code under test, and a small peer that plays
  * the other PC. Both speak TLS with self-signed certificates, because a link
  * is refused on plaintext and the pin is the point. Every request goes through
  * the real fence, rate limiter, and session cookie handling.
@@ -71,7 +71,7 @@ describe.skipIf(lan === undefined)('computer linking', () => {
   let dir: string
   let store: EdgeConnectStore
   let auth: Authenticator
-  let relay: EdgeConnectListener
+  let edgeConnect: EdgeConnectListener
   let upstream: HttpServer
   let peerServer: HttpsServer
   let peerDir: string
@@ -112,7 +112,7 @@ describe.skipIf(lan === undefined)('computer linking', () => {
       sans: certificateSans([]),
       existing: undefined,
     })
-    if (material === undefined) throw new Error('the relay needs a certificate for this suite')
+    if (material === undefined) throw new Error('Edge Connect needs a certificate for this suite')
 
     const runtime: EdgeRuntime = {
       auth,
@@ -121,15 +121,15 @@ describe.skipIf(lan === undefined)('computer linking', () => {
       fingerprint: material.record.fingerprint,
       log: () => undefined,
     }
-    relay = await startListener({
+    edgeConnect = await startListener({
       runtime,
       bind: '0.0.0.0',
       port: 0,
       tls: material,
       authorities: ['127.0.0.1', 'localhost', ...lan === undefined ? [] : [lan]],
     })
-    base = `https://127.0.0.1:${String(relay.port)}`
-    lanBase = `https://${String(lan)}:${String(relay.port)}`
+    base = `https://127.0.0.1:${String(edgeConnect.port)}`
+    lanBase = `https://${String(lan)}:${String(edgeConnect.port)}`
     // The real plugin computes these from the interfaces; the page needs at
     // least one non-loopback candidate to offer the other computer.
     runtime.pairingAddresses = () => [{
@@ -196,7 +196,7 @@ describe.skipIf(lan === undefined)('computer linking', () => {
   })
 
   afterEach(async () => {
-    await relay.close()
+    await edgeConnect.close()
     auth.dispose()
     await store.close()
     await new Promise<void>((resolve) => { peerServer.closeAllConnections(); peerServer.close(() => { resolve() }) })
@@ -215,8 +215,8 @@ describe.skipIf(lan === undefined)('computer linking', () => {
     expect(result.peer.outboundToken).toBe('token-from-peer')
     expect(auth.peers).toHaveLength(1)
 
-    // The peer saw this relay's offered address and pin, and a token whose
-    // hash is now the one this relay will accept.
+    // The peer saw Edge Connect's offered address and pin, and a token whose
+    // hash is now the one Edge Connect will accept.
     const linkCall = seen.find(entry => entry.path === '/edge-connect/link')
     expect(linkCall).toBeDefined()
     const offered = JSON.parse(linkCall?.body ?? '{}') as Record<string, string>
@@ -366,7 +366,7 @@ describe.skipIf(lan === undefined)('computer linking', () => {
   })
 
   it('pairs with a peer without touching the pairing code path', async () => {
-    // A relay with linking off must refuse the link endpoint outright.
+    // Edge Connect with linking off must refuse the link endpoint outright.
     const off = { ...config, peersEnabled: false }
     const answer = await acceptLink({ ...context, config: off }, {
       code: '12345678',

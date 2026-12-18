@@ -11,7 +11,7 @@
  * The code is the only secret that ever appears in a URL, and it is built to
  * survive appearing there: it works once, for one minute, and only while the
  * device that asked for it is still paired. Held in memory on purpose — a
- * relay restart drops every outstanding code, which is the safe direction.
+ * Edge Connect restart drops every outstanding code, which is the safe direction.
  * @module dsh-edge-connect/auth/handoff
  */
 
@@ -49,7 +49,7 @@ interface Entry extends HandoffGrant {
   readonly expiresAt: number
 }
 
-/** The outstanding handoff codes of one running relay. */
+/** The outstanding handoff codes of one running Edge Connect. */
 export class HandoffCodes {
   readonly #entries = new Map<string, Entry>()
 

@@ -1,17 +1,17 @@
 /**
- * The harness methods the relay keeps to the machine running the harness.
+ * The harness methods Edge Connect keeps to the machine running the harness.
  *
  * Through harness 0.1.1 this was a mirror. The harness pinned its own
  * `PRIVILEGED_METHODS` list, re-checking each entry against an empty trusted
- * list so only a genuine loopback caller reached them, and the relay's `Host`
- * rewrite would have silently lifted that pin — so the relay re-imposed the
+ * list so only a genuine loopback caller reached them, and Edge Connect's `Host`
+ * rewrite would have silently lifted that pin — so Edge Connect re-imposed the
  * same list before proxying.
  *
  * **Harness 0.1.2 deleted that list.** There is no method tier left upstream:
  * the whole `/api` surface is authenticated uniformly, and possession of a
  * browser session authorizes all of it — the same authority the web app has
  * after creating a session. So this is no longer a mirror of anything. It is
- * the relay's own policy, and the only thing standing between a paired phone
+ * Edge Connect's own policy, and the only thing standing between a paired phone
  * and the operator's credential store.
  *
  * That difference matters for how the list is maintained. A mirror could be
@@ -23,7 +23,7 @@
  */
 
 /**
- * Remote endpoints the relay serves only to loopback callers under
+ * Remote endpoints Edge Connect serves only to loopback callers under
  * `privilegedMethods: 'loopback-only'`.
  *
  * They are privileged for two different reasons. The settings and credential
@@ -37,7 +37,7 @@
  * cannot. Agent-preset authoring names the plugins a session runs.
  *
  * Endpoint names are `namespace/method`, matching the 0.1.2 wire. The 0.1.1
- * `domain.method` spelling is retained alongside each so one relay build keeps
+ * `domain.method` spelling is retained alongside each so one Edge Connect build keeps
  * gating correctly against either harness — a name that no longer exists
  * simply never matches.
  */
@@ -117,7 +117,7 @@ export function isPinnedMethod(pathname: string, allowed: boolean): boolean {
  * writes it so its add-ons screen and its WebView agree with the desktop. It
  * holds no secret and changes nothing about what the agent may do, which is the
  * whole argument for exempting it — and why the exemption is this one name in
- * code rather than a list an operator could widen to `relay` or a credential
+ * code rather than a list an operator could widen to `Edge Connect` or a credential
  * namespace by mistake.
  */
 export const REMOTE_SETTINGS_NAMESPACE = 'ui-sync'

@@ -23,7 +23,7 @@ let store: EdgeConnectStore
  * `plainConfig`), so a test that used the schema's raw output would be handing
  * the plugin handles where it expects values. Going through `plainConfig` is
  * what the plugin itself does, and it is the only way these assertions are
- * about the relay's behaviour rather than about schemastery's.
+ * about Edge Connect's behaviour rather than about schemastery's.
  */
 function configFor(overrides: Partial<EdgeConnectConfig> = {}): EdgeConnectConfig {
   return plainConfig(Config({ stateDir: dir, ...overrides }) as Parameters<typeof plainConfig>[0])
@@ -87,7 +87,7 @@ describe('Authenticator', () => {
     auth.dispose()
   })
 
-  it('refuses the operator chair to a loopback peer relaying for a proxy', () => {
+  it('refuses the operator chair to a loopback peer forwarding for a proxy', () => {
     const auth = new Authenticator(store, configFor())
     // Funnel, Serve, nginx, and Caddy connect from 127.0.0.1 on behalf of the
     // network; the forwarding headers they stamp are what gives them away.

@@ -1,5 +1,5 @@
 /**
- * The relay's page bodies.
+ * Edge Connect's page bodies.
  *
  * Every interaction is a plain form POST. No script runs on these pages beyond
  * the theme bootstrap, which means they work on a phone browser with scripting
@@ -66,7 +66,7 @@ export function loginPage(options: {
     title: 'Sign in',
     body: `
   <h1>Sign in</h1>
-  <p>This relay fronts a DeepSeek Harness on this machine.</p>
+  <p>Edge Connect fronts a DeepSeek Harness on this machine.</p>
   ${notice}
   <form method="post" action="/edge-connect/login">
     <input type="hidden" name="next" value="${escapeHtml(options.next)}">
@@ -150,7 +150,7 @@ export function pairPage(options: {
     : `<div class="notice tip">DSH Mobile 0.5.0 cannot use TLS, so it connects over the plain listener instead:
        <br><span class="mono">${escapeHtml(options.plainUrl)}</span></div>`
   const pin = options.fingerprint === undefined
-    ? `<div class="notice warn">This relay is serving plaintext. Anything on the network path can read the traffic.</div>`
+    ? `<div class="notice warn">Edge Connect is serving plaintext. Anything on the network path can read the traffic.</div>`
     : `<p class="caption fingerprint">Certificate pin (SHA-256/SPKI)<br><span class="mono">${escapeHtml(options.fingerprint)}</span></p>`
   // The machine usually has more than one network address, and only the
   // operator knows which network the phone is on. Without this the QR names
@@ -175,7 +175,7 @@ export function pairPage(options: {
     ? ''
     : `<div class="notice warn">No network address was found, so this QR points at loopback and no other
        device can reach it. Connect this machine to the network your device is on, then reload this page — or
-       open the relay's address on the device and type the code by hand.</div>`
+       open Edge Connect's address on the device and type the code by hand.</div>`
 
   return page({
     wide: true,
@@ -269,7 +269,7 @@ export function pairedPage(options: {
 
 /**
  * The device list, with revocation.
- * @param options - the enrolled devices and the relay's current posture.
+ * @param options - the enrolled devices and Edge Connect's current posture.
  * @returns the full HTML document.
  */
 export function devicesPage(options: {
@@ -358,7 +358,7 @@ export function devicesPage(options: {
  *
  * Linking is a two-step act on two machines: the other PC shows a pairing code
  * and its address, and this page takes them. The reverse record is written by
- * the other relay when it accepts the code, which is what makes the pair show
+ * the other Edge Connect when it accepts the code, which is what makes the pair show
  * on both sides without a second visit.
  * @param options - this PC's posture and its live links.
  * @returns the full HTML document.
@@ -373,7 +373,7 @@ export function computersPage(options: {
   readonly deviceCount: number
   readonly peers: readonly { readonly peer: PeerRecord, readonly online: boolean }[]
   readonly enabled: boolean
-  /** Whether this page can navigate to a peer, which needs the relay's own TLS origin. */
+  /** Whether this page can navigate to a peer, which needs Edge Connect's own TLS origin. */
   readonly navigable: boolean
   readonly error?: string | undefined
   readonly linked?: boolean | undefined
@@ -385,13 +385,13 @@ export function computersPage(options: {
     options.unlinked === true ? '<div class="notice tip">Unlinked. The other computer sees the link stop working on its next call.</div>' : '',
     options.navigable
       ? ''
-      : '<div class="notice warn">Open a linked computer from a browser at this PC\'s own relay address, not from the harness window: the window cannot load another computer\'s self-signed certificate, and a failed navigation there takes the app down. Linking itself works here.</div>',
+      : '<div class="notice warn">Open a linked computer from a browser at this PC\'s own Edge Connect address, not from the harness window: the window cannot load another computer\'s self-signed certificate, and a failed navigation there takes the app down. Linking itself works here.</div>',
     options.enabled && options.fingerprint !== undefined && options.origins.length === 0
       ? '<div class="notice warn">No network address was found, so this PC has no handoff address to offer the other computer. Connect this PC to the network the other computer is on, then reload this page.</div>'
       : '',
     options.enabled
       ? ''
-      : '<div class="notice warn">Linking computers is turned off in this relay\'s settings. Turn on <strong>Link with other computers</strong> under Plugins → dsh-edge-connect → Configure.</div>',
+      : '<div class="notice warn">Linking computers is turned off in Edge Connect\'s settings. Turn on <strong>Link with other computers</strong> under Plugins → dsh-edge-connect → Configure.</div>',
   ].join('\n  ')
 
   const addresses = options.origins.length === 0
@@ -399,7 +399,7 @@ export function computersPage(options: {
     : options.origins.map(entry => `<span class="sub mono">${escapeHtml(entry.origin)}</span> <span class="sub">${escapeHtml(entry.label)}</span>`).join('<br>')
 
   const pin = options.fingerprint === undefined
-    ? '<div class="notice warn">This relay is serving plaintext. Linking another PC needs TLS on both sides, so it cannot start here.</div>'
+    ? '<div class="notice warn">Edge Connect is serving plaintext. Linking another PC needs TLS on both sides, so it cannot start here.</div>'
     : `<p class="caption fingerprint">Certificate pin (SHA-256/SPKI)<br><span class="mono">${escapeHtml(options.fingerprint)}</span></p>`
 
   const originOptions = options.origins
@@ -414,7 +414,7 @@ export function computersPage(options: {
     <select id="selfUrl" name="selfUrl" autocomplete="off">
         ${originOptions}
     </select>
-    <label for="url">The other PC's relay address</label>
+<label for="url">The other PC's Edge Connect address</label>
     <input id="url" name="url" type="url" inputmode="url" required placeholder="https://192.168.1.10:3443">
     <label for="code">Pairing code</label>
     <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" required>
@@ -455,7 +455,7 @@ export function computersPage(options: {
     title: 'Computers',
     body: `
   <h1>Computers</h1>
-  <p>This PC shares its harness through this relay. Linking another PC lets this browser open that PC's harness in one click, and lets its operator open this one.</p>
+  <p>This PC shares its harness through Edge Connect. Linking another PC lets this browser open that PC's harness in one click, and lets its operator open this one.</p>
   ${notices}
   <div class="rows">
     <div class="row">
@@ -497,7 +497,7 @@ export function computersPage(options: {
   <div class="actions">
     <a class="btn ghost" href="/">Back to the harness</a>
   </div>
-  <p class="caption">Opening a linked computer leaves this relay and shows its harness on its own address; the browser may warn once about its self-signed certificate. Unlinking on either computer ends the pair's calls.</p>`,
+  <p class="caption">Opening a linked computer leaves Edge Connect and shows its harness on its own address; the browser may warn once about its self-signed certificate. Unlinking on either computer ends the pair's calls.</p>`,
   })
 }
 
@@ -514,7 +514,7 @@ export function handoffPage(peerName: string): string {
     refresh: '/',
     body: `
   <h1>Opening ${escapeHtml(peerName)}</h1>
-  <p>Signed in to the other computer's relay. If the page does not move on its own, use the button below.</p>
+<p>Signed in to the other computer's Edge Connect. If the page does not move on its own, use the button below.</p>
   <div class="actions">
     <a class="btn primary" href="/">Open the harness</a>
   </div>

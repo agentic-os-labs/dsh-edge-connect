@@ -1,19 +1,19 @@
 /**
- * The relay's transport identity.
+ * Edge Connect's transport identity.
  *
  * Three postures, and which one is right depends on who is connecting:
  *
  * - `files` is the browser answer. A certificate a browser already trusts
  *   (mkcert on the LAN, an ACME certificate on a forwarded name) is the only
- *   way a phone browser reaches the relay without an interstitial warning.
- * - `self-signed` is the pinning answer. The relay mints its own certificate
+ *   way a phone browser reaches Edge Connect without an interstitial warning.
+ * - `self-signed` is the pinning answer. Edge Connect mints its own certificate
  *   and publishes the SHA-256 of its SubjectPublicKeyInfo; a client that pins
  *   that value gets real transport security with no certificate authority
  *   involved. Browsers will still warn.
  * - `off` serves plaintext. DSH Mobile 0.5.0 hardcodes `http://` for both its
  *   RPC calls and its two WebSocket downlinks, so this is the only posture it
  *   can reach — hence the separate plain-HTTP compatibility listener rather
- *   than making the whole relay give up TLS for one client.
+ *   than making the whole Edge Connect give up TLS for one client.
  * @module dsh-edge-connect/tls
  */
 
@@ -27,10 +27,10 @@ import type { CertificateRecord } from './state.ts'
 const SECRET_MODE = 0o600
 
 /** File name of the generated certificate. */
-const CERT_FILE = 'relay-cert.pem'
+const CERT_FILE = 'edge-connect-cert.pem'
 
 /** File name of the generated private key. */
-const KEY_FILE = 'relay-key.pem'
+const KEY_FILE = 'edge-connect-key.pem'
 
 /** How long a generated certificate stays valid. */
 const VALIDITY_DAYS = 825
@@ -84,7 +84,7 @@ export function certificateSans(publicHostnames: readonly string[]): string[] {
  * rather than minting a new identity: paired devices pin the SPKI of the
  * key (`spkiFingerprint`), not the certificate, so a re-issue preserves
  * every pin and only the covered addresses change.
- * @param dir - the relay state directory.
+ * @param dir - Edge Connect state directory.
  * @param sans - subject alternative names to cover.
  * @param existingKey - the stored private key (PEM) to re-issue on, when present.
  * @returns the generated material.
@@ -137,7 +137,7 @@ async function generate(dir: string, sans: readonly string[], existingKey?: stri
 /**
  * Write a secret through a temporary file so a crash mid-write cannot leave a
  * truncated certificate or key in place of the last good one. A zero-filled
- * `relay-cert.pem` used to fail every subsequent start with an OpenSSL
+ * `edge-connect-cert.pem` used to fail every subsequent start with an OpenSSL
  * `NO_START_LINE` error until the file was deleted by hand.
  * @param path - destination file.
  * @param data - complete PEM contents.
@@ -159,7 +159,7 @@ async function writeSecret(path: string, data: string): Promise<void> {
  * The state record alone is not proof: the PEM files are written separately
  * and can be damaged on disk. Parsing both here lets the next start re-issue
  * on the same key instead of failing inside `https.createServer`, which would
- * leave the tunnel up in front of a relay that never listens.
+ * leave the tunnel up in front of Edge Connect that never listens.
  * @param cert - certificate PEM.
  * @param key - private-key PEM.
  * @returns true when the certificate parses and matches the key.
@@ -190,7 +190,7 @@ function usableIdentity(cert: string, key: string): boolean {
  * shares that directory should restrict it with `icacls` or point `tls` at
  * files it manages itself.
  * @param options.mode - the configured posture; `off` returns undefined.
- * @param options.dir - the relay state directory.
+ * @param options.dir - Edge Connect state directory.
  * @param options.certPath - operator-supplied certificate, for `files`.
  * @param options.keyPath - operator-supplied key, for `files`.
  * @param options.sans - names a generated certificate must cover.

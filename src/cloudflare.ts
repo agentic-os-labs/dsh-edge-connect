@@ -83,7 +83,7 @@ function readTunnelConfig(path: string): { tunnel?: string, hostname?: string } 
 
 /**
  * Resolve the configured or discovered Cloudflare tunnel.
- * @param config - the relay's cloudflareTunnel configuration block.
+ * @param config - Edge Connect's cloudflareTunnel configuration block.
  * @returns what was found; `ready` means it may be started.
  */
 export function resolveCloudflareTunnel(config: CloudflareTunnelConfig): CloudflareTunnelResolution {

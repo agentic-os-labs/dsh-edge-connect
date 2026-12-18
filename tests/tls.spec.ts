@@ -1,5 +1,5 @@
 /**
- * The relay's transport identity: the self-signed certificate lifecycle.
+ * Edge Connect's transport identity: the self-signed certificate lifecycle.
  *
  * Paired devices pin the SHA-256 of the key's SubjectPublicKeyInfo
  * (`spkiFingerprint`), not the certificate. Every rotation test here
@@ -42,8 +42,8 @@ describe('loadCertificate (self-signed)', () => {
       expect(material.record.fingerprint).toMatch(/^[A-Za-z0-9+/]{43}=$/)
       expect([...material.record.sans].toSorted()).toEqual([...BASE_SANS].toSorted())
       expect(material.record.expiresAt).toBeGreaterThan(material.record.generatedAt)
-      expect(await readFile(join(dir, 'relay-cert.pem'), 'utf8')).toContain('BEGIN CERTIFICATE')
-      expect(await readFile(join(dir, 'relay-key.pem'), 'utf8')).toContain('PRIVATE KEY')
+      expect(await readFile(join(dir, 'edge-connect-cert.pem'), 'utf8')).toContain('BEGIN CERTIFICATE')
+      expect(await readFile(join(dir, 'edge-connect-key.pem'), 'utf8')).toContain('PRIVATE KEY')
     } finally {
       await rm(dir, { recursive: true, force: true })
     }
@@ -63,7 +63,7 @@ describe('loadCertificate (self-signed)', () => {
       })
       expect(second?.record).toEqual(first.record)
       // The stored certificate still carries the stored identity.
-      const certPem = await readFile(join(dir, 'relay-cert.pem'), 'utf8')
+      const certPem = await readFile(join(dir, 'edge-connect-cert.pem'), 'utf8')
       expect(spkiFingerprint(certPem)).toBe(first.record.fingerprint)
     } finally {
       await rm(dir, { recursive: true, force: true })
@@ -89,7 +89,7 @@ describe('loadCertificate (self-signed)', () => {
       expect(moved.record.fingerprint).toBe(first.record.fingerprint)
       expect([...moved.record.sans].toSorted()).toEqual(['10.0.0.9', '127.0.0.1', 'localhost'])
       // The on-disk certificate now names the new address, signed by the same key.
-      const certPem = await readFile(join(dir, 'relay-cert.pem'), 'utf8')
+      const certPem = await readFile(join(dir, 'edge-connect-cert.pem'), 'utf8')
       expect(spkiFingerprint(certPem)).toBe(first.record.fingerprint)
       expect(new X509Certificate(certPem).subjectAltName).toContain('IP Address:10.0.0.9')
     } finally {
@@ -101,7 +101,7 @@ describe('loadCertificate (self-signed)', () => {
     const dir = await freshDir()
     try {
       const first = await firstBoot(dir, BASE_SANS)
-      await rm(join(dir, 'relay-cert.pem'))
+      await rm(join(dir, 'edge-connect-cert.pem'))
       const rebuilt = await loadCertificate({
         mode: 'self-signed',
         dir,
@@ -112,7 +112,7 @@ describe('loadCertificate (self-signed)', () => {
       })
       if (rebuilt === undefined) throw new Error('a missing cert file must still serve a certificate')
       expect(rebuilt.record.fingerprint).toBe(first.record.fingerprint)
-      expect(await readFile(join(dir, 'relay-cert.pem'), 'utf8')).toContain('BEGIN CERTIFICATE')
+      expect(await readFile(join(dir, 'edge-connect-cert.pem'), 'utf8')).toContain('BEGIN CERTIFICATE')
     } finally {
       await rm(dir, { recursive: true, force: true })
     }
@@ -124,7 +124,7 @@ describe('loadCertificate (self-signed)', () => {
       const first = await firstBoot(dir, BASE_SANS)
       // A crash or storage fault left the certificate file zero-filled: the
       // state record still looks valid, but the PEM has no BEGIN line.
-      await writeFile(join(dir, 'relay-cert.pem'), Buffer.alloc(614))
+      await writeFile(join(dir, 'edge-connect-cert.pem'), Buffer.alloc(614))
       const healed = await loadCertificate({
         mode: 'self-signed',
         dir,
@@ -136,7 +136,7 @@ describe('loadCertificate (self-signed)', () => {
       if (healed === undefined) throw new Error('a corrupt cert file must still serve a certificate')
       // The pin is over the key, so healing must not orphan paired devices.
       expect(healed.record.fingerprint).toBe(first.record.fingerprint)
-      const certPem = await readFile(join(dir, 'relay-cert.pem'), 'utf8')
+      const certPem = await readFile(join(dir, 'edge-connect-cert.pem'), 'utf8')
       expect(certPem).toContain('BEGIN CERTIFICATE')
       expect(spkiFingerprint(certPem)).toBe(first.record.fingerprint)
       expect(new X509Certificate(certPem).subjectAltName).toContain('IP Address:10.0.0.5')

@@ -1,11 +1,11 @@
 /**
- * The HTML shell the relay's own pages render into.
+ * The HTML shell Edge Connect's own pages render into.
  *
  * The mark here is this project's own. The harness's brand guidelines ask
  * third-party projects not to present official brand art in a way that reads
  * as endorsement, and to name themselves with the `DSH` abbreviation rather
- * than the full trademark — so these pages carry a relay glyph and the words
- * "DSH RELAY", never the official wordmark.
+ * than the full trademark — so these pages carry the Edge Connect glyph and the
+ * words "DSH EDGE CONNECT", never the official wordmark.
  * @module dsh-edge-connect/pages/layout
  */
 
@@ -26,7 +26,7 @@ export function escapeHtml(value: string): string {
 }
 
 /**
- * This project's own mark: a relay glyph, drawn in `currentColor` so it takes
+ * This project's own mark: Edge Connect glyph, drawn in `currentColor` so it takes
  * the brand ink of whichever theme is active, the way the harness's own marks
  * do.
  */
@@ -71,7 +71,7 @@ ${refresh}
 <body>
 <script>${THEME_BOOT_JS}</script>
 <main class="card${options.wide === true ? ' wide' : ''}">
-  <div class="brand">${MARK}<span class="wordmark">DSH RELAY</span></div>
+  <div class="brand">${MARK}<span class="wordmark">DSH EDGE CONNECT</span></div>
   ${options.body}
 </main>
 </body>

@@ -1,10 +1,10 @@
 /**
- * The relay's configuration page on the harness's **Plugins** page.
+ * Edge Connect's configuration page on the harness's **Plugins** page.
  *
  * What belongs here and what does not: pairing, revocation, and the
- * certificate pin live on the relay's own pages, because they must work before
+ * certificate pin live on Edge Connect's own pages, because they must work before
  * a person is signed in and from a device that is not this one. This page is
- * the configuration surface — the switches that change how the relay behaves —
+ * the configuration surface — the switches that change how Edge Connect behaves —
  * plus the way in to those pages.
  *
  * **The platform draws the frame.** The Plugins page heads the row's page with
@@ -21,7 +21,7 @@
  * flag is what a read-only deployment looks like from in here.
  *
  * Edits are staged and written on save, as the neighbouring pages do. That is
- * not only for consistency: saving a relay field rebinds the listeners and
+ * not only for consistency: saving Edge Connect field rebinds the listeners and
  * drops the connections in flight, so a control that committed as it settled
  * turned one change of mind into several disconnections.
  * @module dsh-edge-connect/client/EdgeConnectCard
@@ -50,19 +50,19 @@ const FIELDS: readonly Field[] = [
   {
     field: 'bind',
     label: 'Listen address',
-    hint: 'The interface the relay binds. 0.0.0.0 reaches every network this machine is on; 127.0.0.1 makes it unreachable from any device.',
+    hint: 'The interface Edge Connect binds. 0.0.0.0 reaches every network this machine is on; 127.0.0.1 makes it unreachable from any device.',
     numeric: false,
   },
   {
     field: 'port',
     label: 'Listen port',
-    hint: 'The port the relay serves on. Changing it rebinds the listener.',
+    hint: 'The port Edge Connect serves on. Changing it rebinds the listener.',
     numeric: true,
   },
   {
     field: 'proxyTimeoutMs',
     label: 'Upstream timeout (ms)',
-    hint: 'How long a proxied request may wait on the harness before the relay gives up on it.',
+    hint: 'How long a proxied request may wait on the harness before Edge Connect gives up on it.',
     numeric: true,
   },
   {
@@ -119,19 +119,19 @@ const CHOICES: readonly Choice[] = [
     field: 'mdns',
     fallback: 'true',
     label: 'Announce on the local network',
-    hint: 'Publishes _dsh._tcp so a client can find this relay without scanning the subnet.',
+    hint: 'Publishes _dsh._tcp so a client can find Edge Connect without scanning the subnet.',
     options: [{ value: 'true', label: 'Announced' }, { value: 'false', label: 'Quiet' }],
   },
   {
     field: 'peersEnabled',
     fallback: 'true',
     label: 'Link with other computers',
-    hint: 'Lets this relay share this PC and connect to another PC from its Computers page. Both sides need this on.',
+    hint: 'Lets Edge Connect share this PC and connect to another PC from its Computers page. Both sides need this on.',
     options: [{ value: 'true', label: 'Allowed' }, { value: 'false', label: 'Off' }],
   },
 ]
 
-/** The relay configuration this card reads. */
+/** Edge Connect configuration this card reads. */
 export interface EdgeConnectValue {
   readonly bind?: string
   readonly port?: number
@@ -218,7 +218,7 @@ function currentChoice(choice: Choice, state: EdgeConnectCardState): string {
 }
 
 /**
- * Render the relay's configuration page.
+ * Render Edge Connect's configuration page.
  * @param props - the bound snapshot hook and the form actions.
  * @returns the one-liner or the form; the platform supplies the frame.
  */
@@ -275,7 +275,7 @@ export function EdgeConnectCard(props: EdgeConnectCardProps) {
       {FIELDS.map(field => (
         <SettingsValueField
           key={field.field}
-          id={`plugin-config-relay-${field.field}`}
+          id={`plugin-config-edge-connect-${field.field}`}
           label={field.label}
           hint={field.hint}
           overriddenLabel="Overridden"
@@ -316,15 +316,15 @@ export function EdgeConnectCard(props: EdgeConnectCardProps) {
             : tunnel.enabled
               ? (tunnel.ready
                   ? `Enabled — ${tunnel.executable ?? 'cloudflared'} · ${tunnel.configPath ?? 'config not found'} · tunnel ${tunnel.tunnelName ?? '?'}${tunnel.hostname === null ? '' : ` · ${tunnel.hostname}`}`
-                  : 'Enabled, but cloudflared, its config file, or the tunnel name was not found. The relay still runs.')
+                  : 'Enabled, but cloudflared, its config file, or the tunnel name was not found. Edge Connect still runs.')
               : tunnel.executableFound
-                ? `Found ${tunnel.executable ?? 'cloudflared'}${tunnel.tunnelName === null ? '' : ` (tunnel ${tunnel.tunnelName})`}${tunnel.hostname === null ? '' : ` for ${tunnel.hostname}`}. Not enabled. Set cloudflareTunnel.enabled: true in the relay config to use it.`
+                ? `Found ${tunnel.executable ?? 'cloudflared'}${tunnel.tunnelName === null ? '' : ` (tunnel ${tunnel.tunnelName})`}${tunnel.hostname === null ? '' : ` for ${tunnel.hostname}`}. Not enabled. Set cloudflareTunnel.enabled: true in Edge Connect config to use it.`
                 : 'cloudflared not found. Install cloudflared and set up a Cloudflare tunnel; see the README setup steps.'}
         </span>
         {tunnel !== null && !tunnel.executableFound && (
           <p className={css.hint}>
             Terminal setup: install cloudflared, run cloudflared tunnel login, create the tunnel and DNS route,
-            then set cloudflareTunnel.enabled: true with executable, configPath, and tunnel in the relay config.
+            then set cloudflareTunnel.enabled: true with executable, configPath, and tunnel in Edge Connect config.
           </p>
         )}
       </div>

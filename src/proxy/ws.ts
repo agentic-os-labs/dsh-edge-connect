@@ -1,7 +1,7 @@
 /**
  * WebSocket upgrade forwarding.
  *
- * The relay never terminates the WebSocket protocol: it forwards the
+ * Edge Connect never terminates the WebSocket protocol: it forwards the
  * handshake, replays the upstream's 101 verbatim, and then pipes bytes. That
  * keeps `Sec-WebSocket-Accept` correct without recomputing it, leaves
  * extension negotiation end-to-end, and means the harness's own close frames
@@ -128,7 +128,7 @@ export function forwardUpgrade(
  * Read the harness session, open the upstream upgrade, and pipe both sockets.
  *
  * The session is read here rather than handed in, so a secret that appears
- * after the relay started still authenticates the very upgrade that follows.
+ * after Edge Connect started still authenticates the very upgrade that follows.
  * @param req - the upgrade request.
  * @param socket - the client socket, still holding the handshake.
  * @param head - bytes the client already sent past the handshake.

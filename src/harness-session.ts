@@ -1,18 +1,18 @@
 /**
- * The harness browser session the relay presents upstream.
+ * The harness browser session Edge Connect presents upstream.
  *
  * From harness 0.1.2 the harness authenticates its complete `/api` surface —
  * every Remote call, the `/api/remote.mux` upgrade, and the session-log
  * download — against a signed, authority-bound cookie, and answers 401 without
- * one. The relay strips the client's own `Cookie` before forwarding (that
- * header authenticates the phone to the *relay* and means nothing upstream),
+ * one. Edge Connect strips the client's own `Cookie` before forwarding (that
+ * header authenticates the phone to the *Edge Connect* and means nothing upstream),
  * so without a session of its own every proxied request is refused.
  *
- * The relay cannot obtain one the way a browser does: the launch token is
+ * Edge Connect cannot obtain one the way a browser does: the launch token is
  * printed once per harness process, is only accepted on the index route, and is
  * never persisted. What it can do is what the harness itself does — read the
  * durable signing secret from the credential store it shares and mint a cookie
- * directly. That is not a bypass. The relay already runs inside the harness
+ * directly. That is not a bypass. Edge Connect already runs inside the harness
  * process with the operator's authority; a plugin that can read `ctx.credentials`
  * could call any harness API in-process without a cookie at all. Minting one
  * only lets it speak the same HTTP contract as the browser.
@@ -43,7 +43,7 @@ const SECRET_BYTES = 32
  *
  * Harness 0.3.0 keys live browser Peers and device-hub entries by a fingerprint
  * derived from `(authority, nonce)`, and synthesizes a legacy nonce from the
- * cookie signature when the field is absent. Because the relay mints a fresh
+ * cookie signature when the field is absent. Because Edge Connect mints a fresh
  * short-lived cookie per request, omitting `nonce` would change the signature
  * on every call and create a new Peer per request. Generating one stable nonce
  * per loaded session gives 0.3.0 one stable Peer while remaining valid on
@@ -55,7 +55,7 @@ const NONCE_BYTES = 16
  * How long a minted cookie claims to be valid.
  *
  * Deliberately short. The harness rejects a cookie whose lifetime exceeds its
- * own configured `cookieMaxAgeDays`, and the relay has no way to read that
+ * own configured `cookieMaxAgeDays`, and Edge Connect has no way to read that
  * setting — so anything longer than the smallest plausible configuration would
  * be refused on some deployments and not others. A cookie is minted per
  * request and never travels further than loopback, so it needs no life at all
@@ -79,7 +79,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  * version understands.
  *
  * A record in an unexpected shape is not repaired or replaced: the harness owns
- * that file, and a relay that rewrote it could invalidate every browser session
+ * that file, and Edge Connect that rewrote it could invalidate every browser session
  * on the machine. Failing to mint is the safe direction — it costs remote
  * access until the operator restarts, where guessing could cost the operator
  * their own logged-in browser.
@@ -97,7 +97,7 @@ function readSecret(record: unknown): Buffer | undefined {
  * The cookie name for one authority.
  *
  * Authority-scoped by design upstream, so one harness home can serve several
- * web ports without their cookies colliding. The relay must therefore name the
+ * web ports without their cookies colliding. Edge Connect must therefore name the
  * authority it actually forwards to — the loopback one it rewrites `Host` to —
  * not the edge address the client reached it on.
  */
@@ -166,7 +166,7 @@ export class HarnessSession {
 export interface HarnessSessionSource {
   /**
    * The `Cookie` header value for [authority], or undefined while the harness
-   * has no secret for the relay to sign with.
+   * has no secret for Edge Connect to sign with.
    * @param authority - the upstream `host:port` this request will carry.
    * @returns one `name=value` pair, or undefined when unauthenticated.
    */
@@ -174,19 +174,19 @@ export interface HarnessSessionSource {
 }
 
 /**
- * The relay's live handle on the harness browser session, resolved from the
+ * Edge Connect's live handle on the harness browser session, resolved from the
  * request path rather than once at startup.
  *
  * On a cold start this plugin mounts before `dsh-client-connection` has
  * written its signing secret, and the credentials service itself may attach
  * later still. A single read at startup froze that miss into every request for
- * the life of the process: the relay's own pages kept working while every
+ * the life of the process: Edge Connect's own pages kept working while every
  * proxied call was answered 401, which a phone reports as a stream that would
  * not open. Here a miss is never remembered — each request that finds no
  * session reads the store again, so the first request after the secret exists
  * already carries it.
  *
- * A found secret is kept for the life of this relay. That matches the harness:
+ * A found secret is kept for the life of Edge Connect. That matches the harness:
  * the connection loads the secret once when it activates and verifies every
  * cookie against that copy, so the stored record changing under a running
  * harness would not change what it accepts either.

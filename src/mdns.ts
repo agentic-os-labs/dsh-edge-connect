@@ -15,7 +15,7 @@
 
 import { hostname } from 'node:os'
 
-/** The DNS-SD service type the relay publishes under. */
+/** The DNS-SD service type Edge Connect publishes under. */
 const SERVICE_TYPE = 'dsh'
 
 /** What the advertisement carries. */
@@ -51,10 +51,10 @@ interface BonjourLike {
 }
 
 /**
- * Publish the relay on the local network.
+ * Publish Edge Connect on the local network.
  * @param advertisement - what to announce.
  * @param onError - reports a failure to advertise; advertising is best-effort
- * and must never take the relay down with it.
+ * and must never take Edge Connect down with it.
  * @returns a disposer that withdraws the record.
  */
 export async function advertise(
@@ -73,7 +73,7 @@ export async function advertise(
   try {
     const service = bonjour.publish({
       // The port is part of the default name because a name collision on the
-      // network is reported as a failure, and two relays on one machine — a
+      // network is reported as a failure, and two Edge Connect instances on one machine — a
       // second harness, or one being tested beside another — are ordinary.
       name: advertisement.name === ''
         ? `DSH Edge Connect on ${hostname()} (${String(advertisement.port)})`
@@ -82,7 +82,7 @@ export async function advertise(
       port: advertisement.port,
       txt: {
         v: '1',
-        relay: 'dsh-edge-connect',
+        edgeConnect: 'dsh-edge-connect',
         tls: advertisement.tls,
         ...advertisement.plainPort !== undefined && { plain: String(advertisement.plainPort) },
         ...advertisement.fingerprint !== undefined && { pin: advertisement.fingerprint },
@@ -91,7 +91,7 @@ export async function advertise(
     // A name collision is reported asynchronously, long after publish() has
     // returned. Without this listener the emitter has no handler and the
     // failure escapes as an unhandled error — taking down a process whose
-    // relay is otherwise serving perfectly well, over an advertisement that
+    // Edge Connect is otherwise serving perfectly well, over an advertisement that
     // nothing yet consumes.
     service.on('error', (error: unknown) => {
       onError(`mDNS advertisement failed, continuing without it: ${String(error)}`)
