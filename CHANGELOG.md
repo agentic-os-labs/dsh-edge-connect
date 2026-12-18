@@ -29,6 +29,9 @@ variables, cookies, row id, settings namespace, or state directory.
   available.
 - Settings tabs, action buttons, and text inputs use DeepSeek Harness's shared
   client UI primitives instead of plugin-local control styles.
+- **Install cloudflared** is OS-detected rather than labeled for one platform.
+  The Configuration tab now explains the remaining Cloudflare tunnel, DNS, and
+  config steps, since installing the binary does not create a tunnel.
 - The Cloudflare tunnel section checks for an existing cloudflared and offers
   an OS-specific official installer button only when none resolves.
 - Repository moved to https://github.com/agentic-os-labs/dsh-edge-connect.

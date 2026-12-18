@@ -16,7 +16,7 @@ There are no `--edge-connect-*` command-line flags, and there can't be. The harn
 
 Go to **Settings → Edge Connect**. The page has the listen address and port, the upstream timeout and rate limit, the public hostnames and trusted hosts, the Cloudflare tunnel controls (enable, executable, config path, tunnel name, and hostname), and switches for remote configuration access, local-network announcement, computer linking, the phone add-on placement exception, and withholding the certificate pin. Edits are staged until you press **Save**. Saving restarts Edge Connect's listeners in place, which drops any connections in flight, but the harness keeps running.
 
-When no cloudflared is found, the page shows an **Install cloudflared for <OS>** button. The Host checks for an existing executable first and only downloads the official GitHub release for the current OS and architecture when nothing resolves. If you already have cloudflared in a custom folder, put that path in the executable field instead.
+When no cloudflared is found, the page shows an **Install cloudflared** button. The Host checks for an existing executable first and only downloads the official GitHub release for the current OS and architecture when nothing resolves. If you already have cloudflared in a custom folder, put that path in the executable field instead. The same section also explains the remaining Cloudflare tunnel, DNS, and `config.yml` steps, since installing the binary does not create a tunnel.
 
 The page has tabs for Configuration, Pair, Devices, Computers, and Password. Each is a native Settings view; the standalone `/edge-connect/pair`, `/edge-connect/devices`, `/edge-connect/computers`, and `/edge-connect/password` pages remain available for direct browser and phone use.
 

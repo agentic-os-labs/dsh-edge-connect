@@ -287,14 +287,6 @@ interface CloudflareTunnelStatus {
   readonly arch?: string
 }
 
-/** Human-readable platform name for the Cloudflare install button. */
-function platformName(platform: string | undefined): string {
-  if (platform === 'win32') return 'Windows'
-  if (platform === 'darwin') return 'macOS'
-  if (platform === 'linux') return 'Linux'
-  return 'this computer'
-}
-
 /**
  * The option a switch shows as selected: the staged draft when there is one,
  * the stored value otherwise, and the schema default when neither exists.
@@ -318,6 +310,7 @@ export function EdgeConnectCard(props: EdgeConnectCardProps) {
   const [tunnelError, setTunnelError] = useState(false)
   const [installing, setInstalling] = useState(false)
   const [installError, setInstallError] = useState<string | null>(null)
+  const [installNotice, setInstallNotice] = useState<string | null>(null)
   const [tunnelRefresh, setTunnelRefresh] = useState(0)
   const tunnelConfigKey = JSON.stringify([
     state.value?.cloudflareTunnelEnabled,
@@ -357,16 +350,28 @@ export function EdgeConnectCard(props: EdgeConnectCardProps) {
   const installCloudflared = async (): Promise<void> => {
     setInstalling(true)
     setInstallError(null)
+    setInstallNotice(null)
     try {
       const response = await fetch('/edge-connect/tunnel/install', {
         method: 'POST',
         headers: { accept: 'application/json' },
       })
-      const body = await response.json().catch(() => ({})) as { path?: unknown, message?: unknown }
+      const body = await response.json().catch(() => ({})) as {
+        path?: unknown
+        message?: unknown
+        alreadyInstalled?: unknown
+      }
       if (!response.ok) {
         throw new Error(typeof body.message === 'string' ? body.message : `HTTP ${String(response.status)}`)
       }
-      if (typeof body.path === 'string') props.edit('cloudflareTunnelExecutable', body.path)
+      if (typeof body.path === 'string') {
+        props.edit('cloudflareTunnelExecutable', body.path)
+        setInstallNotice(body.alreadyInstalled === true
+          ? `cloudflared was already installed at ${body.path}.`
+          : `cloudflared installed at ${body.path}.`)
+      } else {
+        setInstallNotice('cloudflared is ready.')
+      }
       setTunnelRefresh(value => value + 1)
     } catch (error) {
       setInstallError(error instanceof Error ? error.message : String(error))
@@ -378,6 +383,7 @@ export function EdgeConnectCard(props: EdgeConnectCardProps) {
   const value = state.value
   const disabled = !state.writable
   const scheme = value?.tls === 'off' ? 'http' : 'https'
+  const tunnelOrigin = `${scheme}://127.0.0.1:${String(value?.port ?? 3443)}`
   const plainPort = value?.compat?.plainPort ?? 0
 
   return (
@@ -449,12 +455,48 @@ export function EdgeConnectCard(props: EdgeConnectCardProps) {
             disabled={disabled || installing}
             onClick={() => { void installCloudflared() }}
           >
-            {installing ? 'Installing cloudflared…' : `Install cloudflared for ${platformName(tunnel.platform)}`}
+            {installing ? 'Installing cloudflared…' : 'Install cloudflared'}
           </Button>
         )}
         {installError !== null && (
           <p className={css.hint}>Install failed: {installError}</p>
         )}
+        {installNotice !== null && (
+          <p className={css.hint}>{installNotice}</p>
+        )}
+      </div>
+
+      <div className={css.info}>
+        <p className={css.infoTitle}>Cloudflare tunnel setup</p>
+        <p className={css.infoText}>
+          Cloudflare tunnel is optional. Pairing on your local network does not need it. For access from the
+          internet, you still need a Cloudflare account and a domain on Cloudflare.
+        </p>
+        <ol className={css.infoList}>
+          <li>
+            Install cloudflared. Edge Connect installs the official binary for Windows, macOS, or Linux; it
+            does not create the tunnel.
+          </li>
+          <li>
+            In a terminal, sign in and create a tunnel:{' '}
+            <code className={css.infoCode}>cloudflared tunnel login</code>,{' '}
+            <code className={css.infoCode}>cloudflared tunnel create &lt;name&gt;</code>, then{' '}
+            <code className={css.infoCode}>cloudflared tunnel route dns &lt;name&gt; &lt;hostname&gt;</code>.
+          </li>
+          <li>
+            Create <code className={css.infoCode}>config.yml</code> for the tunnel with an ingress rule for
+            your hostname pointing at <code className={css.infoCode}>{tunnelOrigin}</code>. For Edge
+            Connect&apos;s self-signed certificate, set <code className={css.infoCode}>originRequest.noTLSVerify</code>
+            {' '}to <code className={css.infoCode}>true</code>.
+          </li>
+          <li>
+            Set the config path above, turn on Cloudflare tunnel, and press Save.
+          </li>
+        </ol>
+        <p className={css.infoText}>
+          Installing cloudflared only adds the binary. It does not create the tunnel, DNS record, or
+          config file.
+        </p>
       </div>
 
       {plainPort > 0 && (
