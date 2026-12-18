@@ -1,6 +1,6 @@
 {
   "name": "dsh-edge-connect",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Authenticated remote access for a DeepSeek Harness web profile: TLS, QR/passcode device pairing, password sign-in, per-device revocation, and an optional plugin-managed Cloudflare tunnel in front of an untouched loopback harness.",
   "keywords": [
     "dsh-plugin",

@@ -17,8 +17,8 @@
  * @module dsh-relay/tls
  */
 
-import { X509Certificate, createHash, createPublicKey } from 'node:crypto'
-import { chmod, mkdir, readFile, writeFile } from 'node:fs/promises'
+import { X509Certificate, createHash, createPrivateKey, createPublicKey, randomBytes } from 'node:crypto'
+import { chmod, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { localAddresses } from './fence.ts'
 import type { CertificateRecord } from './state.ts'
@@ -120,8 +120,8 @@ async function generate(dir: string, sans: readonly string[], existingKey?: stri
   }
   const pems = await selfsigned.generate([{ name: 'commonName', value: 'dsh-relay' }], options)
   await mkdir(dir, { recursive: true, mode: 0o700 })
-  await writeFile(join(dir, CERT_FILE), pems.cert, { mode: SECRET_MODE })
-  await writeFile(join(dir, KEY_FILE), pems.private, { mode: SECRET_MODE })
+  await writeSecret(join(dir, CERT_FILE), pems.cert)
+  await writeSecret(join(dir, KEY_FILE), pems.private)
   return {
     cert: pems.cert,
     key: pems.private,
@@ -131,6 +131,44 @@ async function generate(dir: string, sans: readonly string[], existingKey?: stri
       generatedAt: notBefore.getTime(),
       expiresAt: notAfter.getTime(),
     },
+  }
+}
+
+/**
+ * Write a secret through a temporary file so a crash mid-write cannot leave a
+ * truncated certificate or key in place of the last good one. A zero-filled
+ * `relay-cert.pem` used to fail every subsequent start with an OpenSSL
+ * `NO_START_LINE` error until the file was deleted by hand.
+ * @param path - destination file.
+ * @param data - complete PEM contents.
+ */
+async function writeSecret(path: string, data: string): Promise<void> {
+  const temporary = `${path}.${randomBytes(6).toString('hex')}.tmp`
+  try {
+    await writeFile(temporary, data, { mode: SECRET_MODE })
+    await rename(temporary, path)
+  } catch (error) {
+    await rm(temporary, { force: true }).catch(() => undefined)
+    throw error
+  }
+}
+
+/**
+ * Whether a stored certificate and key can actually be served together.
+ *
+ * The state record alone is not proof: the PEM files are written separately
+ * and can be damaged on disk. Parsing both here lets the next start re-issue
+ * on the same key instead of failing inside `https.createServer`, which would
+ * leave the tunnel up in front of a relay that never listens.
+ * @param cert - certificate PEM.
+ * @param key - private-key PEM.
+ * @returns true when the certificate parses and matches the key.
+ */
+function usableIdentity(cert: string, key: string): boolean {
+  try {
+    return new X509Certificate(cert).checkPrivateKey(createPrivateKey(key))
+  } catch {
+    return false
   }
 }
 
@@ -194,8 +232,10 @@ export async function loadCertificate(options: {
         readFile(join(options.dir, CERT_FILE), 'utf8'),
         readFile(join(options.dir, KEY_FILE), 'utf8'),
       ])
-      await chmod(join(options.dir, KEY_FILE), SECRET_MODE).catch(() => undefined)
-      return { cert, key, record: options.existing }
+      if (usableIdentity(cert, key)) {
+        await chmod(join(options.dir, KEY_FILE), SECRET_MODE).catch(() => undefined)
+        return { cert, key, record: options.existing }
+      }
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
     }

@@ -9,7 +9,7 @@
  * orphaned the phone until re-pairing (issue #114).
  */
 import { X509Certificate } from 'node:crypto'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -113,6 +113,33 @@ describe('loadCertificate (self-signed)', () => {
       if (rebuilt === undefined) throw new Error('a missing cert file must still serve a certificate')
       expect(rebuilt.record.fingerprint).toBe(first.record.fingerprint)
       expect(await readFile(join(dir, 'relay-cert.pem'), 'utf8')).toContain('BEGIN CERTIFICATE')
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('re-issues on the same key when the stored cert is corrupt', async () => {
+    const dir = await freshDir()
+    try {
+      const first = await firstBoot(dir, BASE_SANS)
+      // A crash or storage fault left the certificate file zero-filled: the
+      // state record still looks valid, but the PEM has no BEGIN line.
+      await writeFile(join(dir, 'relay-cert.pem'), Buffer.alloc(614))
+      const healed = await loadCertificate({
+        mode: 'self-signed',
+        dir,
+        certPath: '',
+        keyPath: '',
+        sans: BASE_SANS,
+        existing: first.record,
+      })
+      if (healed === undefined) throw new Error('a corrupt cert file must still serve a certificate')
+      // The pin is over the key, so healing must not orphan paired devices.
+      expect(healed.record.fingerprint).toBe(first.record.fingerprint)
+      const certPem = await readFile(join(dir, 'relay-cert.pem'), 'utf8')
+      expect(certPem).toContain('BEGIN CERTIFICATE')
+      expect(spkiFingerprint(certPem)).toBe(first.record.fingerprint)
+      expect(new X509Certificate(certPem).subjectAltName).toContain('IP Address:10.0.0.5')
     } finally {
       await rm(dir, { recursive: true, force: true })
     }

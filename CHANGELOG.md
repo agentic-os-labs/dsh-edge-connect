@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.6.1] - 2026-12-18
+
+### Fixed
+
+- **Recover from a damaged self-signed certificate.** The relay now validates the
+  stored certificate and private key at startup and reissues the certificate on
+  the existing key when either PEM file is corrupt, so the listener still starts
+  and paired devices keep their key pin. Certificate and key writes are atomic,
+  so a crash cannot leave a zero-filled or truncated file behind.
+
+### Changed
+
+- **README rewritten for this fork.** The banner image and copied upstream
+  sections were removed; install and Cloudflare tunnel instructions now match
+  this fork and release 0.6.1.
+
 ## [0.6.0] - 2026-12-14
 
 Rename to **dsh-edge-connect** and add in-plugin Cloudflare tunnel support.
