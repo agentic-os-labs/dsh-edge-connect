@@ -77,7 +77,7 @@ If you see `dsh-relay declares no dsh.bundle`, the install didn't land properly.
 Want unreleased changes? You can install from GitHub. Pin a commit so a later push can't change what runs on your machine without you noticing:
 
 ```sh
-npx @deepseek-ai/dsh plugin --profile web add github:sorsama/deepseek-harness-relay#<sha>
+npx @deepseek-ai/dsh plugin --profile web add github:agentic-os-labs/dsh-edge-connect#<sha>
 ```
 
 That route builds from source, so pnpm may ask you to allow a build script.

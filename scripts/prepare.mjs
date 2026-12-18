@@ -1,7 +1,7 @@
 /**
  * Post-install build for source installs.
  *
- * `dsh plugin add github:sorsama/deepseek-harness-relay` fetches sources, not
+ * `dsh plugin add github:agentic-os-labs/dsh-edge-connect` fetches sources, not
  * `lib/`, and nothing else runs a build there — so this script produces both
  * halves on its own, with no monorepo, no project references, and no
  * typecheck. A registry or tarball install already ships `lib/` and skips.

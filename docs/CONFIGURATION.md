@@ -141,4 +141,4 @@ To test your setup, request `/` through the public URL without signing in. You s
 
 ### Tailscale Funnel
 
-Funnel handles HTTPS at its edge, so run the relay with `tls: off` behind it. The QR code at `http://127.0.0.1:3443/relay/pair` contains that loopback address, so it won't work from outside. To pair from outside, type the public `https://` address on the device instead of scanning. See [#1](https://github.com/sorsama/deepseek-harness-relay/issues/1) for more.
+Funnel handles HTTPS at its edge, so run the relay with `tls: off` behind it. The QR code at `http://127.0.0.1:3443/relay/pair` contains that loopback address, so it won't work from outside. To pair from outside, type the public `https://` address on the device instead of scanning. See the [project issue tracker](https://github.com/agentic-os-labs/dsh-edge-connect/issues) for more.

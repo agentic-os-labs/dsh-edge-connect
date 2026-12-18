@@ -15,7 +15,7 @@ pnpm build
 The quickest way is to load this folder as an overlay instead of installing it:
 
 ```sh
-pnpm dsh web --patch /absolute/path/to/deepseek-harness-relay/cordis.patch.yml
+pnpm dsh web --patch /absolute/path/to/dsh-edge-connect/cordis.patch.yml
 ```
 
 To point a harness you already run at the built files, write a small overlay of your own:
@@ -24,7 +24,7 @@ To point a harness you already run at the built files, write a small overlay of 
 # dev.cordis.yml
 - insert:
     - id: relay
-      name: 'file:///D:/path/to/deepseek-harness-relay/lib/index.js'
+      name: 'file:///D:/path/to/dsh-edge-connect/lib/index.js'
       config:
         stateDir: 'D:/path/to/scratch/relay-state'
         tls: 'off'
@@ -41,7 +41,7 @@ On Windows, the plugin path has to be a `file://` URL. A bare `D:/...` path fail
 You can install a cloned folder directly:
 
 ```sh
-dsh plugin --profile web add ./deepseek-harness-relay
+dsh plugin --profile web add ./dsh-edge-connect
 ```
 
 On Windows this fails silently when the checkout is on a different drive from `~/.dsh`. pnpm records the absolute path as a `link:` dependency, then resolves it relative to the profile folder, which produces a broken link such as `C:\Users\you\.dsh\profiles\web\D:\LabTeto\...`. The harness then warns:
@@ -53,7 +53,7 @@ dsh: warning: dsh-relay declares no dsh.bundle — installed as a plain dependen
 A tarball avoids this, because pnpm copies it instead of linking it:
 
 ```sh
-cd deepseek-harness-relay
+cd dsh-edge-connect
 pnpm build && pnpm pack
 dsh plugin --profile web add ./dsh-relay-<version>.tgz
 ```

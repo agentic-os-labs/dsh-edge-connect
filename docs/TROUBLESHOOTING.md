@@ -109,7 +109,7 @@ They're at **Plugins → dsh-relay → Configure** on the `relay` row, and only 
 
 This is expected on any address other than loopback, over HTTPS too, and the relay can't fix it. The harness web app checks `location.hostname` to decide whether settings exist. On a network address it never sends those requests, even though the relay would forward them. Chat, sessions, and workspaces still work.
 
-Use a browser on the harness machine for settings, the provider directory, and model discovery. The fix belongs in the harness client; see [#4](https://github.com/sorsama/deepseek-harness-relay/issues/4).
+Use a browser on the harness machine for settings, the provider directory, and model discovery. The fix belongs in the harness client; track it in the [project issue tracker](https://github.com/agentic-os-labs/dsh-edge-connect/issues).
 
 ### The page loads but the sidebar stays empty, and the console repeats `connection lost, retry #N`
 
