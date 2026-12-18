@@ -2,7 +2,9 @@
 
 Remote access for a [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) web profile: HTTPS, password sign-in, QR/passcode device pairing, per-device revocation, and an optional plugin-managed Cloudflare tunnel.
 
-This fork is maintained for current DeepSeek Harness releases. It is not an official DeepSeek project.
+This project is maintained for current DeepSeek Harness releases. It is not an official DeepSeek project.
+
+Project home: [agentic-os-labs/dsh-edge-connect](https://github.com/agentic-os-labs/dsh-edge-connect).
 
 ## Compatibility
 
@@ -12,21 +14,15 @@ This fork is maintained for current DeepSeek Harness releases. It is not an offi
 
 ## Install
 
-Current release: **0.6.1**
+Current npm release: **0.6.1**
 
-In the harness, open **Plugins -> Add plugin**, paste the release tarball URL, and choose **Install**:
-
-```
-https://github.com/tomsebastiantom/dsh-edge-connect/releases/download/v0.6.1/dsh-edge-connect-0.6.1.tgz
-```
-
-Enable the bundle, then restart the desktop app. The tarball already contains the built plugin.
+In the harness, open **Plugins -> Add plugin**, enter `dsh-edge-connect`, and choose **Install**. Enable the bundle, then restart the desktop app. The npm package contains the built plugin.
 
 From a terminal:
 
 ```sh
-dsh plugin --profile desktop add https://github.com/tomsebastiantom/dsh-edge-connect/releases/download/v0.6.1/dsh-edge-connect-0.6.1.tgz
-dsh plugin --profile web add https://github.com/tomsebastiantom/dsh-edge-connect/releases/download/v0.6.1/dsh-edge-connect-0.6.1.tgz
+dsh plugin --profile desktop add dsh-edge-connect
+dsh plugin --profile web add dsh-edge-connect
 ```
 
 ## Cloudflare tunnel
@@ -124,4 +120,4 @@ pnpm typecheck
 
 ## License
 
-MIT. Based on the original dsh-relay project by sorsama.
+MIT. See [LICENSE](LICENSE).

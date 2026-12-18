@@ -1,6 +1,6 @@
 {
   "name": "dsh-edge-connect",
-  "version": "0.6.1",
+  "version": "1.0.0",
   "description": "Authenticated remote access for a DeepSeek Harness web profile: TLS, QR/passcode device pairing, password sign-in, per-device revocation, and an optional plugin-managed Cloudflare tunnel in front of an untouched loopback harness.",
   "keywords": [
     "dsh-plugin",
@@ -11,14 +11,14 @@
     "mobile"
   ],
   "license": "MIT",
-  "author": "sorsama",
+  "author": "Agentic OS Labs",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/tomsebastiantom/dsh-edge-connect.git"
+    "url": "git+https://github.com/agentic-os-labs/dsh-edge-connect.git"
   },
-  "homepage": "https://github.com/tomsebastiantom/dsh-edge-connect#readme",
+  "homepage": "https://github.com/agentic-os-labs/dsh-edge-connect#readme",
   "bugs": {
-    "url": "https://github.com/tomsebastiantom/dsh-edge-connect/issues"
+    "url": "https://github.com/agentic-os-labs/dsh-edge-connect/issues"
   },
   "type": "module",
   "main": "lib/index.js",
