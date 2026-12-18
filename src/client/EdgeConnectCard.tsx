@@ -32,7 +32,7 @@ import {
   type SegmentedTab,
 } from '@deepseek-ai/dsh-client-ui-primitives'
 import css from './EdgeConnectCard.module.css'
-import { ComputersView, DevicesView, PairView, PasswordView } from './EdgeConnectSubpages.tsx'
+import { CloudflareView, ComputersView, DevicesView, PairView, PasswordView } from './EdgeConnectSubpages.tsx'
 
 /** One setting the card exposes as a free-text or whole-number field. */
 interface Field {
@@ -257,6 +257,8 @@ export interface EdgeConnectCardProps {
   save: () => void
   /** Drop every staged edit. */
   discard: () => void
+  /** Open the Cloudflare tunnel setup instructions in the Settings tab. */
+  onOpenCloudflare?: () => void
 }
 
 /** The controller face the Settings page binds to directly. */
@@ -383,7 +385,6 @@ export function EdgeConnectCard(props: EdgeConnectCardProps) {
   const value = state.value
   const disabled = !state.writable
   const scheme = value?.tls === 'off' ? 'http' : 'https'
-  const tunnelOrigin = `${scheme}://127.0.0.1:${String(value?.port ?? 3443)}`
   const plainPort = value?.compat?.plainPort ?? 0
 
   return (
@@ -443,60 +444,42 @@ export function EdgeConnectCard(props: EdgeConnectCardProps) {
             : tunnel.enabled
               ? (tunnel.ready
                   ? `Enabled — ${tunnel.executable ?? 'cloudflared'} · ${tunnel.configPath ?? 'config not found'} · tunnel ${tunnel.tunnelName ?? '?'}${tunnel.hostname === null ? '' : ` · ${tunnel.hostname}`}`
-                  : 'Enabled, but cloudflared, its config file, or the tunnel name was not found. Edge Connect still runs.')
+                  : tunnel.executableFound
+                    ? tunnel.configFound
+                      ? 'Enabled, but the tunnel name was not found. Set the Cloudflare tunnel name above or in config.yml.'
+                      : 'Enabled, but the Cloudflare config file was not found. Set the config path above.'
+                    : 'Enabled, but cloudflared was not found. Install it or set the executable path above.')
               : tunnel.executableFound
                 ? `Found ${tunnel.executable ?? 'cloudflared'}${tunnel.tunnelName === null ? '' : ` (tunnel ${tunnel.tunnelName})`}${tunnel.hostname === null ? '' : ` for ${tunnel.hostname}`}. Not enabled. Turn on Cloudflare tunnel in this page to use it.`
                 : 'cloudflared not found.'}
         </span>
-        {tunnel !== null && !tunnel.executableFound && (
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={disabled || installing}
-            onClick={() => { void installCloudflared() }}
-          >
-            {installing ? 'Installing cloudflared…' : 'Install cloudflared'}
-          </Button>
-        )}
+        <div className={css.tunnelActions}>
+          {tunnel !== null && !tunnel.executableFound && (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={disabled || installing}
+              onClick={() => { void installCloudflared() }}
+            >
+              {installing ? 'Installing cloudflared…' : 'Install cloudflared'}
+            </Button>
+          )}
+          {props.onOpenCloudflare !== undefined && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => { props.onOpenCloudflare?.() }}
+            >
+              Cloudflare setup
+            </Button>
+          )}
+        </div>
         {installError !== null && (
           <p className={css.hint}>Install failed: {installError}</p>
         )}
         {installNotice !== null && (
           <p className={css.hint}>{installNotice}</p>
         )}
-      </div>
-
-      <div className={css.info}>
-        <p className={css.infoTitle}>Cloudflare tunnel setup</p>
-        <p className={css.infoText}>
-          Cloudflare tunnel is optional. Pairing on your local network does not need it. For access from the
-          internet, you still need a Cloudflare account and a domain on Cloudflare.
-        </p>
-        <ol className={css.infoList}>
-          <li>
-            Install cloudflared. Edge Connect installs the official binary for Windows, macOS, or Linux; it
-            does not create the tunnel.
-          </li>
-          <li>
-            In a terminal, sign in and create a tunnel:{' '}
-            <code className={css.infoCode}>cloudflared tunnel login</code>,{' '}
-            <code className={css.infoCode}>cloudflared tunnel create &lt;name&gt;</code>, then{' '}
-            <code className={css.infoCode}>cloudflared tunnel route dns &lt;name&gt; &lt;hostname&gt;</code>.
-          </li>
-          <li>
-            Create <code className={css.infoCode}>config.yml</code> for the tunnel with an ingress rule for
-            your hostname pointing at <code className={css.infoCode}>{tunnelOrigin}</code>. For Edge
-            Connect&apos;s self-signed certificate, set <code className={css.infoCode}>originRequest.noTLSVerify</code>
-            {' '}to <code className={css.infoCode}>true</code>.
-          </li>
-          <li>
-            Set the config path above, turn on Cloudflare tunnel, and press Save.
-          </li>
-        </ol>
-        <p className={css.infoText}>
-          Installing cloudflared only adds the binary. It does not create the tunnel, DNS record, or
-          config file.
-        </p>
       </div>
 
       {plainPort > 0 && (
@@ -547,14 +530,20 @@ export function EdgeConnectCard(props: EdgeConnectCardProps) {
  * @param face - hooks and actions from the form controller.
  * @returns the settings page component.
  */
-type SettingsView = 'configuration' | 'pair' | 'devices' | 'computers' | 'password'
+type SettingsView = 'configuration' | 'cloudflare' | 'pair' | 'devices' | 'computers' | 'password'
 
 const SETTINGS_TABS: readonly [SegmentedTab<SettingsView>, ...SegmentedTab<SettingsView>[]] = [
   {
     value: 'configuration',
-    label: 'Configuration',
+    label: 'Config',
     id: 'edge-connect-tab-configuration',
     panelId: 'edge-connect-panel-configuration',
+  },
+  {
+    value: 'cloudflare',
+    label: 'Cloudflare',
+    id: 'edge-connect-tab-cloudflare',
+    panelId: 'edge-connect-panel-cloudflare',
   },
   { value: 'pair', label: 'Pair', id: 'edge-connect-tab-pair', panelId: 'edge-connect-panel-pair' },
   { value: 'devices', label: 'Devices', id: 'edge-connect-tab-devices', panelId: 'edge-connect-panel-devices' },
@@ -598,8 +587,10 @@ export function createEdgeConnectSettingsPage(face: EdgeConnectCardFace): () => 
               resetField={face.resetField}
               save={face.save}
               discard={face.discard}
+              onOpenCloudflare={() => { setView('cloudflare') }}
             />
           )}
+          {view === 'cloudflare' && <CloudflareView />}
           {view === 'pair' && <PairView />}
           {view === 'devices' && <DevicesView />}
           {view === 'computers' && <ComputersView />}

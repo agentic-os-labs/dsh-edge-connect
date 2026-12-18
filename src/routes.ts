@@ -236,6 +236,7 @@ export async function handleEdgeRoute(
         ready: tunnel.ready,
         platform: process.platform,
         arch: process.arch,
+        origin: `${config.tls === 'off' ? 'http' : 'https'}://127.0.0.1:${String(config.port === 0 ? 3443 : config.port)}`,
       },
     })
     return

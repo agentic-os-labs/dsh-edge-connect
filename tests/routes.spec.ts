@@ -492,6 +492,13 @@ describe('settings JSON APIs', () => {
     expect(passwordResponse.status).toBe(200)
     const password = await passwordResponse.json() as { hasPassword?: unknown }
     expect(password.hasPassword).toBe(false)
+
+    const tunnelResponse = await fetch(`${base}/edge-connect/tunnel/status`, {
+      headers: { accept: 'application/json' },
+    })
+    expect(tunnelResponse.status).toBe(200)
+    const tunnel = await tunnelResponse.json() as { cloudflare?: { origin?: unknown } }
+    expect(tunnel.cloudflare?.origin).toBe('http://127.0.0.1:3443')
   })
 
   it('reports password validation failures as JSON and accepts a valid password', async () => {

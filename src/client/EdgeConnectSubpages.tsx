@@ -75,6 +75,16 @@ interface PasswordData {
   readonly hasPassword: boolean
 }
 
+interface TunnelStatusData {
+  readonly enabled: boolean
+  readonly executableFound: boolean
+  readonly configFound: boolean
+  readonly ready: boolean
+  readonly tunnelName: string | null
+  readonly hostname: string | null
+  readonly origin?: string
+}
+
 type Method = 'GET' | 'POST'
 
 /** Call one of Edge Connect's JSON endpoints. */
@@ -109,6 +119,143 @@ function messageOf(error: unknown): string {
 /** A readable local timestamp. */
 function formatTime(timestamp: number): string {
   return new Date(timestamp).toLocaleString()
+}
+
+/** Copy text with the Clipboard API, falling back to a temporary textarea. */
+async function writeClipboard(text: string): Promise<boolean> {
+  if (typeof navigator.clipboard?.writeText === 'function') {
+    try {
+      await navigator.clipboard.writeText(text)
+      return true
+    } catch {
+      // A denied permission can still allow execCommand below.
+    }
+  }
+  if (typeof document.execCommand !== 'function') return false
+  const focused = document.activeElement
+  const area = document.createElement('textarea')
+  area.value = text
+  area.setAttribute('readonly', '')
+  area.style.position = 'fixed'
+  area.style.left = '-9999px'
+  try {
+    document.body.appendChild(area)
+    area.select()
+    return document.execCommand('copy')
+  } catch {
+    return false
+  } finally {
+    area.remove()
+    if (focused instanceof HTMLElement) focused.focus({ preventScroll: true })
+  }
+}
+
+/** A ready-to-edit Cloudflare tunnel configuration. */
+function configSample(origin: string, tunnel: string, hostname: string): string {
+  const secure = origin.startsWith('https://')
+  return [
+    '# Cloudflare tunnel configuration for Edge Connect.',
+    '# Replace the placeholders, then save this as config.yml.',
+    `tunnel: ${tunnel}`,
+    'credentials-file: <path to the tunnel credentials JSON>',
+    '',
+    'ingress:',
+    `  - hostname: ${hostname}`,
+    `    service: ${origin}`,
+    ...secure ? ['    originRequest:', '      noTLSVerify: true'] : [],
+    '  - service: http_status:404',
+    '',
+  ].join('\n')
+}
+
+/** Cloudflare tunnel guidance and a copyable config.yml sample. */
+export function CloudflareView() {
+  const [status, setStatus] = useState<TunnelStatusData | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const origin = status?.origin ?? 'https://127.0.0.1:3443'
+  const tunnel = status?.tunnelName ?? '<TUNNEL-UUID>'
+  const hostname = status?.hostname ?? '<YOUR-HOSTNAME>'
+  const sample = configSample(origin, tunnel, hostname)
+  const [copied, setCopied] = useState(false)
+  const [copyError, setCopyError] = useState<string | null>(null)
+
+  useEffect(() => {
+    request<{ cloudflare?: TunnelStatusData }>('/edge-connect/tunnel/status')
+      .then((result) => {
+        setStatus(result.cloudflare ?? null)
+        setError(result.cloudflare === undefined ? 'Tunnel status is not available.' : null)
+      })
+      .catch((cause: unknown) => {
+        setError(messageOf(cause))
+      })
+  }, [])
+
+  useEffect(() => {
+    if (!copied) return
+    const timer = window.setTimeout(() => { setCopied(false) }, 1000)
+    return () => { window.clearTimeout(timer) }
+  }, [copied])
+
+  const copySample = async (): Promise<void> => {
+    if (await writeClipboard(sample)) {
+      setCopyError(null)
+      setCopied(true)
+      return
+    }
+    setCopyError('Copy failed. Select the sample text and copy it manually.')
+  }
+
+  const statusText = status === null
+    ? 'Loading tunnel status…'
+    : status.ready
+      ? 'Cloudflare tunnel is enabled and ready.'
+      : status.enabled
+        ? status.executableFound
+          ? status.configFound
+            ? 'Enabled, but the tunnel name was not found in config.yml.'
+            : 'Enabled, but config.yml was not found. Set its path on the Config tab.'
+          : 'Enabled, but cloudflared was not found. Install it from the Config tab.'
+        : 'Cloudflare tunnel is off.'
+
+  return (
+    <div className={css.panel}>
+      <h2 className={css.heading}>Cloudflare tunnel setup</h2>
+      <p className={css.muted}>
+        Cloudflare tunnel is optional. Pairing on your local network does not need it. For access from the
+        internet, you still need a Cloudflare account and a domain on Cloudflare.
+      </p>
+      {error !== null && <p className={css.error}>{error}</p>}
+      <p className={css.muted}>{statusText}</p>
+      <ol className={css.steps}>
+        <li>Install cloudflared on the Config tab if it is missing.</li>
+        <li>
+          In a terminal, sign in and create a tunnel:{' '}
+          <code className={css.mono}>cloudflared tunnel login</code>,{' '}
+          <code className={css.mono}>cloudflared tunnel create &lt;name&gt;</code>, then{' '}
+          <code className={css.mono}>cloudflared tunnel route dns &lt;name&gt; &lt;hostname&gt;</code>.
+        </li>
+        <li>
+          Copy the sample below into <code className={css.mono}>config.yml</code> and replace the
+          placeholders. Use the UUID and credentials file path printed by{' '}
+          <code className={css.mono}>cloudflared tunnel create</code>.
+        </li>
+        <li>
+          On the Config tab, set the config path, turn on Cloudflare tunnel, and press Save.
+        </li>
+      </ol>
+      <div className={css.sampleHeader}>
+        <h3 className={css.heading}>Sample config.yml</h3>
+        <Button variant="outline" size="sm" onClick={() => { void copySample() }}>
+          {copied ? 'Copied' : 'Copy sample config'}
+        </Button>
+      </div>
+      {copyError !== null && <p className={css.error}>{copyError}</p>}
+      <pre className={css.sample}><code>{sample}</code></pre>
+      <p className={css.muted}>
+        If you already have a config.yml, use that instead; the Config tab only needs its path.
+      </p>
+    </div>
+  )
 }
 
 /** The operator's pairing code and QR view. */
