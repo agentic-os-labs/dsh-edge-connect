@@ -2,10 +2,10 @@
  * Native Settings views for Edge Connect's device, pairing, computer, and
  * password operations.
  *
- * These replace the old iframe around the standalone relay pages. The server
- * still serves those pages for direct visits and non-browser clients; the
- * Settings client uses the same endpoints with `Accept: application/json` and
- * renders the same operations as ordinary React controls.
+ * The server still serves the standalone pages for direct visits and
+ * non-browser clients; the Settings client uses the same endpoints with
+ * `Accept: application/json` and renders the operations as ordinary React
+ * controls.
  */
 import { useEffect, useState, type FormEvent } from 'react'
 import css from './EdgeConnectSubpages.module.css'
@@ -492,7 +492,7 @@ export function ComputersView() {
   )
 }
 
-/** Set or replace the relay password. */
+/** Set or replace the Edge Connect password. */
 export function PasswordView() {
   const [hasPassword, setHasPassword] = useState<boolean | null>(null)
   const [password, setPassword] = useState('')
