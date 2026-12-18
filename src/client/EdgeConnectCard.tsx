@@ -24,7 +24,13 @@
  */
 
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { SettingsForm, SettingsValueField } from '@deepseek-ai/dsh-client-ui-primitives'
+import {
+  Button,
+  SegmentedTabs,
+  SettingsForm,
+  SettingsValueField,
+  type SegmentedTab,
+} from '@deepseek-ai/dsh-client-ui-primitives'
 import css from './EdgeConnectCard.module.css'
 import { ComputersView, DevicesView, PairView, PasswordView } from './EdgeConnectSubpages.tsx'
 
@@ -437,14 +443,14 @@ export function EdgeConnectCard(props: EdgeConnectCardProps) {
                 : 'cloudflared not found.'}
         </span>
         {tunnel !== null && !tunnel.executableFound && (
-          <button
-            type="button"
-            className={css.actionButton}
+          <Button
+            variant="outline"
+            size="sm"
             disabled={disabled || installing}
             onClick={() => { void installCloudflared() }}
           >
             {installing ? 'Installing cloudflared…' : `Install cloudflared for ${platformName(tunnel.platform)}`}
-          </button>
+          </Button>
         )}
         {installError !== null && (
           <p className={css.hint}>Install failed: {installError}</p>
@@ -499,15 +505,25 @@ export function EdgeConnectCard(props: EdgeConnectCardProps) {
  * @param face - hooks and actions from the form controller.
  * @returns the settings page component.
  */
-const SETTINGS_VIEWS = [
-  ['configuration', 'Configuration'],
-  ['pair', 'Pair'],
-  ['devices', 'Devices'],
-  ['computers', 'Computers'],
-  ['password', 'Password'],
-] as const
+type SettingsView = 'configuration' | 'pair' | 'devices' | 'computers' | 'password'
 
-type SettingsView = typeof SETTINGS_VIEWS[number][0]
+const SETTINGS_TABS: readonly [SegmentedTab<SettingsView>, ...SegmentedTab<SettingsView>[]] = [
+  {
+    value: 'configuration',
+    label: 'Configuration',
+    id: 'edge-connect-tab-configuration',
+    panelId: 'edge-connect-panel-configuration',
+  },
+  { value: 'pair', label: 'Pair', id: 'edge-connect-tab-pair', panelId: 'edge-connect-panel-pair' },
+  { value: 'devices', label: 'Devices', id: 'edge-connect-tab-devices', panelId: 'edge-connect-panel-devices' },
+  {
+    value: 'computers',
+    label: 'Computers',
+    id: 'edge-connect-tab-computers',
+    panelId: 'edge-connect-panel-computers',
+  },
+  { value: 'password', label: 'Password', id: 'edge-connect-tab-password', panelId: 'edge-connect-panel-password' },
+]
 
 export function createEdgeConnectSettingsPage(face: EdgeConnectCardFace): () => JSX.Element {
   const useEdgeConnectCard = <T,>(select: (state: EdgeConnectCardState) => T): T => {
@@ -521,34 +537,32 @@ export function createEdgeConnectSettingsPage(face: EdgeConnectCardFace): () => 
     const [view, setView] = useState<SettingsView>('configuration')
     return (
       <div>
-        <div className={css.tabs} role="tablist" aria-label="Edge Connect sections">
-          {SETTINGS_VIEWS.map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={view === id}
-              className={view === id ? `${css.tab} ${css.tabActive}` : css.tab}
-              onClick={() => { setView(id) }}
-            >
-              {label}
-            </button>
-          ))}
+        <SegmentedTabs
+          items={SETTINGS_TABS}
+          value={view}
+          onChange={setView}
+          label="Edge Connect sections"
+        />
+        <div
+          role="tabpanel"
+          id={`edge-connect-panel-${view}`}
+          aria-labelledby={`edge-connect-tab-${view}`}
+        >
+          {view === 'configuration' && (
+            <EdgeConnectCard
+              view="page"
+              useEdgeConnectCard={useEdgeConnectCard}
+              edit={face.edit}
+              resetField={face.resetField}
+              save={face.save}
+              discard={face.discard}
+            />
+          )}
+          {view === 'pair' && <PairView />}
+          {view === 'devices' && <DevicesView />}
+          {view === 'computers' && <ComputersView />}
+          {view === 'password' && <PasswordView />}
         </div>
-        {view === 'configuration' && (
-          <EdgeConnectCard
-            view="page"
-            useEdgeConnectCard={useEdgeConnectCard}
-            edit={face.edit}
-            resetField={face.resetField}
-            save={face.save}
-            discard={face.discard}
-          />
-        )}
-        {view === 'pair' && <PairView />}
-        {view === 'devices' && <DevicesView />}
-        {view === 'computers' && <ComputersView />}
-        {view === 'password' && <PasswordView />}
       </div>
     )
   }

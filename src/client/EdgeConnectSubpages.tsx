@@ -8,6 +8,7 @@
  * controls.
  */
 import { useEffect, useState, type FormEvent } from 'react'
+import { Button, Input } from '@deepseek-ai/dsh-client-ui-primitives'
 import css from './EdgeConnectSubpages.module.css'
 
 interface OriginOption {
@@ -183,9 +184,9 @@ export function PairView() {
         </label>
       )}
       <div className={css.actions}>
-        <button type="button" className={css.button} disabled={busy} onClick={() => { void regenerate() }}>
+        <Button variant="outline" size="sm" disabled={busy} onClick={() => { void regenerate() }}>
           {busy ? 'Refreshing…' : 'New code'}
-        </button>
+        </Button>
       </div>
     </div>
   )
@@ -265,27 +266,27 @@ export function DevicesView() {
                       : `Revoked ${formatTime(device.revokedAt)}`}
                   </span>
                 </div>
-                <button
-                  type="button"
-                  className={css.button}
+                <Button
+                  variant="outline"
+                  size="sm"
                   disabled={device.revokedAt !== undefined || busy === device.id}
                   onClick={() => { void revoke(device.id) }}
                 >
                   {busy === device.id ? 'Revoking…' : 'Revoke'}
-                </button>
+                </Button>
               </div>
             ))}
           </div>
         )}
       <div className={css.actions}>
-        <button
-          type="button"
-          className={css.button}
+        <Button
+          variant="outline"
+          size="sm"
           disabled={busy === 'all'}
           onClick={() => { void signOutEverywhere() }}
         >
           {busy === 'all' ? 'Signing out…' : 'Sign out everywhere'}
-        </button>
+        </Button>
       </div>
       {data.fingerprint !== undefined && (
         <p className={css.muted}>Certificate pin <span className={css.mono}>{data.fingerprint}</span></p>
@@ -412,8 +413,7 @@ export function ComputersView() {
           </label>
           <label className={css.field}>
             <span className={css.label}>The other PC&apos;s Edge Connect address</span>
-            <input
-              className={css.input}
+            <Input
               type="url"
               value={url}
               onChange={(event) => { setUrl(event.target.value) }}
@@ -423,8 +423,7 @@ export function ComputersView() {
           </label>
           <label className={css.field}>
             <span className={css.label}>Pairing code</span>
-            <input
-              className={css.input}
+            <Input
               inputMode="numeric"
               autoComplete="one-time-code"
               value={code}
@@ -434,17 +433,16 @@ export function ComputersView() {
           </label>
           <label className={css.field}>
             <span className={css.label}>Certificate pin (optional)</span>
-            <input
-              className={css.input}
+            <Input
               value={pin}
               onChange={(event) => { setPin(event.target.value) }}
               placeholder="The other PC's pairing page shows it"
             />
           </label>
           <div className={css.actions}>
-            <button type="submit" className={css.button} disabled={busy === 'connect'}>
+            <Button type="submit" variant="outline" size="sm" disabled={busy === 'connect'}>
               {busy === 'connect' ? 'Connecting…' : 'Connect'}
-            </button>
+            </Button>
           </div>
         </form>
       )}
@@ -467,22 +465,22 @@ export function ComputersView() {
                   </span>
                 </div>
                 <div className={css.actions}>
-                  <button
-                    type="button"
-                    className={css.button}
+                  <Button
+                    variant="outline"
+                    size="sm"
                     disabled={!peer.online || !data.navigable || busy === peer.id}
                     onClick={() => { void openComputer(peer.id) }}
                   >
                     {busy === peer.id ? 'Opening…' : 'Open'}
-                  </button>
-                  <button
-                    type="button"
-                    className={css.button}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
                     disabled={busy === peer.id}
                     onClick={() => { void unlink(peer.id) }}
                   >
                     Unlink
-                  </button>
+                  </Button>
                 </div>
               </div>
             ))}
@@ -549,8 +547,7 @@ export function PasswordView() {
       <form className={css.form} onSubmit={(event) => { void submit(event) }}>
         <label className={css.field}>
           <span className={css.label}>{hasPassword === true ? 'New password' : 'Password'}</span>
-          <input
-            className={css.input}
+          <Input
             type="password"
             autoComplete="new-password"
             minLength={10}
@@ -561,8 +558,7 @@ export function PasswordView() {
         </label>
         <label className={css.field}>
           <span className={css.label}>Confirm</span>
-          <input
-            className={css.input}
+          <Input
             type="password"
             autoComplete="new-password"
             minLength={10}
@@ -572,9 +568,9 @@ export function PasswordView() {
           />
         </label>
         <div className={css.actions}>
-          <button type="submit" className={css.button} disabled={busy}>
+          <Button type="submit" variant="outline" size="sm" disabled={busy}>
             {busy ? 'Saving…' : hasPassword === true ? 'Replace password' : 'Set password'}
-          </button>
+          </Button>
         </div>
       </form>
       <p className={css.muted}>At least 10 characters. Only reachable from the machine running the harness.</p>

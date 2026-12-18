@@ -27,6 +27,8 @@ variables, cookies, row id, settings namespace, or state directory.
 - Pair, Devices, Computers, and Password are native tabs inside
   Settings → Edge Connect; the standalone `/edge-connect/...` pages remain
   available.
+- Settings tabs, action buttons, and text inputs use DeepSeek Harness's shared
+  client UI primitives instead of plugin-local control styles.
 - The Cloudflare tunnel section checks for an existing cloudflared and offers
   an OS-specific official installer button only when none resolves.
 - Repository moved to https://github.com/agentic-os-labs/dsh-edge-connect.
