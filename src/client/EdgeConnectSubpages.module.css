@@ -111,24 +111,24 @@
 .button {
   display: inline-flex;
   align-items: center;
+  background: transparent;
   border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 8px;
-  padding: 5px 14px;
-  background: none;
+  color: var(--dsw-alias-label-primary);
+  border-radius: 6px;
+  padding: 3px 7px;
   font: inherit;
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .button:hover, .button:focus-visible {
-  color: var(--dsw-alias-label-primary);
-  border-color: var(--dsw-alias-label-dimmed);
+  color: var(--dsw-alias-brand-primary);
+  border-color: var(--dsw-alias-brand-primary);
 }
 
 .button:disabled {
-  opacity: 0.6;
+  opacity: 0.45;
   cursor: default;
 }
 
