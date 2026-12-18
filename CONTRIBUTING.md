@@ -47,7 +47,7 @@ dsh plugin --profile web add ./dsh-edge-connect
 On Windows this fails silently when the checkout is on a different drive from `~/.dsh`. pnpm records the absolute path as a `link:` dependency, then resolves it relative to the profile folder, which produces a broken link such as `C:\Users\you\.dsh\profiles\web\D:\LabTeto\...`. The harness then warns:
 
 ```
-dsh: warning: dsh-relay declares no dsh.bundle — installed as a plain dependency, not a profile layer
+dsh: warning: dsh-edge-connect declares no dsh.bundle — installed as a plain dependency, not a profile layer
 ```
 
 A tarball avoids this, because pnpm copies it instead of linking it:
@@ -55,7 +55,7 @@ A tarball avoids this, because pnpm copies it instead of linking it:
 ```sh
 cd dsh-edge-connect
 pnpm build && pnpm pack
-dsh plugin --profile web add ./dsh-relay-<version>.tgz
+dsh plugin --profile web add ./dsh-edge-connect-<version>.tgz
 ```
 
 ## What the tests cover
