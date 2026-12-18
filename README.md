@@ -14,7 +14,7 @@ Project home: [agentic-os-labs/dsh-edge-connect](https://github.com/agentic-os-l
 
 ## Install
 
-Current npm release: **0.6.1**
+Current npm release: **1.0.0**
 
 In the harness, open **Plugins -> Add plugin**, enter `dsh-edge-connect`, and choose **Install**. Enable the bundle, then restart the desktop app. The npm package contains the built plugin.
 
@@ -30,7 +30,7 @@ dsh plugin --profile web add dsh-edge-connect
 The plugin can start, restart, and stop `cloudflared` as its own child process. Enable it in the relay config:
 
 ```yaml
-- id: relay
+- id: edge-connect
   name: dsh-edge-connect
   config:
     withholdFingerprint: true
@@ -69,22 +69,22 @@ The relay still listens on port 3443. `withholdFingerprint: true` hides the self
 ## Start using it
 
 1. Keep the harness on loopback. Remove any patch that binds it to `0.0.0.0`.
-2. Set the relay password at `https://127.0.0.1:3443/relay/password`.
-3. Open `https://127.0.0.1:3443/relay/pair` and pair a device by QR code or 8-digit code.
-4. Check `https://127.0.0.1:3443/relay/health` for `{"service":"dsh-relay","ok":true}`.
+2. Set the relay password at `https://127.0.0.1:3443/edge-connect/password`.
+3. Open `https://127.0.0.1:3443/edge-connect/pair` and pair a device by QR code or 8-digit code.
+4. Check `https://127.0.0.1:3443/edge-connect/health` for `{"service":"dsh-edge-connect","ok":true}`.
 
 The relay treats loopback as the machine owner. Use a public hostname and password for any other device.
 
 ## Certificate recovery
 
-The relay stores its generated identity in its state directory (`~/.dsh/relay` by default). From 0.6.1 it validates the certificate and key at startup and reissues the certificate on the existing key if the PEM files are damaged. Paired devices keep their pin because the fingerprint covers the key, not the whole certificate.
+The relay stores its generated identity in its state directory (`~/.dsh/edge-connect` by default). From 0.6.1 it validates the certificate and key at startup and reissues the certificate on the existing key if the PEM files are damaged. Paired devices keep their pin because the fingerprint covers the key, not the whole certificate.
 
 If `cloudflared` is running but the public URL returns 502, check that the relay is listening on port 3443.
 
 ## Configuration
 
 - Settings: **Plugins -> dsh-edge-connect -> Configure**.
-- One run: environment variables such as `DSH_RELAY_PORT=8443`.
+- One run: environment variables such as `DSH_EDGE_CONNECT_PORT=8443`.
 - Permanent: the `relay` row in the profile's `cordis.patch.yml`.
 
 See [docs/CONFIGURATION.md](docs/CONFIGURATION.md) for every option and [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) for common failures.

@@ -18,8 +18,8 @@ import { acceptLink, connectToPeer, listPeers, openNonces } from '../src/compute
 import { Config, plainConfig } from '../src/config.ts'
 import { normalizePeerOrigin } from '../src/peers.ts'
 import { certificateSans, loadCertificate } from '../src/tls.ts'
-import { startListener, type RelayListener, type RelayRuntime } from '../src/server.ts'
-import { RelayStore } from '../src/state.ts'
+import { startListener, type EdgeConnectListener, type EdgeRuntime } from '../src/server.ts'
+import { EdgeConnectStore } from '../src/state.ts'
 
 /** First non-loopback IPv4 address, which a peer URL is required to be. */
 function localIPv4(): string | undefined {
@@ -69,9 +69,9 @@ async function call(url: string, options: {
 
 describe.skipIf(lan === undefined)('computer linking', () => {
   let dir: string
-  let store: RelayStore
+  let store: EdgeConnectStore
   let auth: Authenticator
-  let relay: RelayListener
+  let relay: EdgeConnectListener
   let upstream: HttpServer
   let peerServer: HttpsServer
   let peerDir: string
@@ -85,9 +85,9 @@ describe.skipIf(lan === undefined)('computer linking', () => {
 
   beforeEach(async () => {
     seen = []
-    dir = await mkdtemp(join(tmpdir(), 'dsh-relay-computers-'))
-    peerDir = await mkdtemp(join(tmpdir(), 'dsh-relay-peer-cert-'))
-    store = await RelayStore.open(dir)
+    dir = await mkdtemp(join(tmpdir(), 'dsh-edge-connect-computers-'))
+    peerDir = await mkdtemp(join(tmpdir(), 'dsh-edge-connect-peer-cert-'))
+    store = await EdgeConnectStore.open(dir)
     config = plainConfig(Config({
       stateDir: dir,
       bind: '0.0.0.0',
@@ -114,7 +114,7 @@ describe.skipIf(lan === undefined)('computer linking', () => {
     })
     if (material === undefined) throw new Error('the relay needs a certificate for this suite')
 
-    const runtime: RelayRuntime = {
+    const runtime: EdgeRuntime = {
       auth,
       config,
       target: { host: '127.0.0.1', port: upstreamPort, timeoutMs: 5000 },
@@ -165,16 +165,16 @@ describe.skipIf(lan === undefined)('computer linking', () => {
           res.writeHead(status, { 'content-type': 'application/json' })
           res.end(JSON.stringify(value))
         }
-        if ((req.url ?? '') === '/relay/link' && req.method === 'POST') {
+        if ((req.url ?? '') === '/edge-connect/link' && req.method === 'POST') {
           send(200, { linkId: 'aaaa1111', name: 'Peer PC', url: peerOrigin, fingerprint: peerPin, token: 'token-from-peer' })
           return
         }
-        if ((req.url ?? '') === '/relay/peer/status') {
-          send(200, { ok: true, service: 'dsh-relay', name: 'Peer PC' })
+        if ((req.url ?? '') === '/edge-connect/peer/status') {
+          send(200, { ok: true, service: 'dsh-edge-connect', name: 'Peer PC' })
           return
         }
-        if ((req.url ?? '') === '/relay/peer/open' && req.method === 'POST') {
-          send(200, { url: `${peerOrigin}/relay/peer/enter?nonce=fake` })
+        if ((req.url ?? '') === '/edge-connect/peer/open' && req.method === 'POST') {
+          send(200, { url: `${peerOrigin}/edge-connect/peer/enter?nonce=fake` })
           return
         }
         send(404, { error: 'not-found' })
@@ -217,7 +217,7 @@ describe.skipIf(lan === undefined)('computer linking', () => {
 
     // The peer saw this relay's offered address and pin, and a token whose
     // hash is now the one this relay will accept.
-    const linkCall = seen.find(entry => entry.path === '/relay/link')
+    const linkCall = seen.find(entry => entry.path === '/edge-connect/link')
     expect(linkCall).toBeDefined()
     const offered = JSON.parse(linkCall?.body ?? '{}') as Record<string, string>
     expect(offered.url).toBe(lanBase)
@@ -282,11 +282,11 @@ describe.skipIf(lan === undefined)('computer linking', () => {
     })
     const token = String(answer.body.token)
 
-    const status = await call(`${base}/relay/peer/status`, { headers: { authorization: `Bearer ${token}` } })
+    const status = await call(`${base}/edge-connect/peer/status`, { headers: { authorization: `Bearer ${token}` } })
     expect(status.status).toBe(200)
-    expect(JSON.parse(status.body)).toMatchObject({ ok: true, service: 'dsh-relay' })
+    expect(JSON.parse(status.body)).toMatchObject({ ok: true, service: 'dsh-edge-connect' })
 
-    const denied = await call(`${base}/relay/peer/status`, { headers: { authorization: 'Bearer not-a-link-token' } })
+    const denied = await call(`${base}/edge-connect/peer/status`, { headers: { authorization: 'Bearer not-a-link-token' } })
     expect(denied.status).toBe(403)
 
     // A link token is not a device token: the proxy and the operator pages
@@ -294,7 +294,7 @@ describe.skipIf(lan === undefined)('computer linking', () => {
     // peer is the operator by design and would be admitted with no credential.
     const proxied = await call(`${lanBase}/api/settings/describe`, { headers: { authorization: `Bearer ${token}` } })
     expect(proxied.status).toBe(403)
-    const devices = await call(`${lanBase}/relay/devices`, { headers: { authorization: `Bearer ${token}` } })
+    const devices = await call(`${lanBase}/edge-connect/devices`, { headers: { authorization: `Bearer ${token}` } })
     expect(devices.status).toBe(403)
   })
 
@@ -310,26 +310,26 @@ describe.skipIf(lan === undefined)('computer linking', () => {
     })
     const token = String(answer.body.token)
 
-    const opened = await call(`${base}/relay/peer/open`, {
+    const opened = await call(`${base}/edge-connect/peer/open`, {
       method: 'POST',
       headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
       body: '{}',
     })
     expect(opened.status).toBe(200)
     const handoff = JSON.parse(opened.body) as { url: string }
-    expect(handoff.url.startsWith(`${base}/relay/peer/enter?nonce=`)).toBe(true)
+    expect(handoff.url.startsWith(`${base}/edge-connect/peer/enter?nonce=`)).toBe(true)
 
     const entered = await call(handoff.url)
     expect(entered.status).toBe(200)
     expect(entered.body).toContain('http-equiv="refresh"')
     const cookie = entered.headers['set-cookie']
     const setCookie = Array.isArray(cookie) ? cookie.join(';') : cookie ?? ''
-    expect(setCookie).toContain('dsh_relay_session=')
+    expect(setCookie).toContain('dsh_edge_connect_session=')
     expect(setCookie).toContain('HttpOnly')
 
     // The cookie is a real session: the devices page accepts it.
     const session = setCookie.split(';', 1)[0] ?? ''
-    const devices = await call(`${base}/relay/devices`, { headers: { cookie: session } })
+    const devices = await call(`${base}/edge-connect/devices`, { headers: { cookie: session } })
     expect(devices.status).toBe(200)
 
     // And the nonce is spent.
@@ -348,7 +348,7 @@ describe.skipIf(lan === undefined)('computer linking', () => {
       callbackToken: 'b'.repeat(32),
     })
 
-    const page = await call(`${base}/relay/computers`)
+    const page = await call(`${base}/edge-connect/computers`)
     expect(page.status).toBe(200)
     expect(page.body).toContain('Peer PC')
     expect(page.body).toContain('Connect to another PC')
@@ -356,7 +356,7 @@ describe.skipIf(lan === undefined)('computer linking', () => {
     const peer = auth.peers[0]
     expect(peer).toBeDefined()
     if (peer === undefined) return
-    const unlink = await call(`${base}/relay/computers/unlink`, {
+    const unlink = await call(`${base}/edge-connect/computers/unlink`, {
       method: 'POST',
       headers: { 'content-type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({ peerId: peer.id }).toString(),
@@ -391,7 +391,7 @@ describe.skipIf(lan === undefined)('computer linking', () => {
 
 describe('state migration', () => {
   it('upgrades a v1 file in place and keeps its devices', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'dsh-relay-migrate-'))
+    const dir = await mkdtemp(join(tmpdir(), 'dsh-edge-connect-migrate-'))
     try {
       const v1 = {
         version: 1,
@@ -402,7 +402,7 @@ describe('state migration', () => {
         grants: {},
       }
       await writeFile(join(dir, 'state.json'), JSON.stringify(v1))
-      const store = await RelayStore.open(dir)
+      const store = await EdgeConnectStore.open(dir)
       expect(store.state.devices.d1?.name).toBe('Phone')
       expect(store.state.peers).toEqual({})
       expect(await store.state.version).toBe(2)

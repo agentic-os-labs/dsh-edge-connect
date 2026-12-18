@@ -12,7 +12,7 @@
  * survive appearing there: it works once, for one minute, and only while the
  * device that asked for it is still paired. Held in memory on purpose — a
  * relay restart drops every outstanding code, which is the safe direction.
- * @module dsh-relay/auth/handoff
+ * @module dsh-edge-connect/auth/handoff
  */
 
 import { randomBytes } from 'node:crypto'

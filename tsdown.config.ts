@@ -14,7 +14,7 @@
  * `scripts/prepare.mjs` therefore withdraws the declaration rather than let a
  * failed client build take the harness down with it.
  *
- * `DSH_RELAY_FROM_SOURCE=1` builds straight from `src/` with no prior `tsc`
+ * `DSH_EDGE_CONNECT_FROM_SOURCE=1` builds straight from `src/` with no prior `tsc`
  * pass, which is how `scripts/prepare.mjs` makes a source install self-build
  * without project references or a typecheck.
  */
@@ -55,7 +55,7 @@ const MODULE_TABLE = new Set([
 const CSS_PREFIX = '\0dsh-edge-connect-css:'
 const CSS_SUFFIX = '.mjs'
 
-const fromSource = process.env.DSH_RELAY_FROM_SOURCE === '1'
+const fromSource = process.env.DSH_EDGE_CONNECT_FROM_SOURCE === '1'
 const isExternal = (specifier: string): boolean => EXTERNALS.some(pattern => pattern.test(specifier))
 
 /**

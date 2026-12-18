@@ -19,7 +19,7 @@
  * to check it against. It is a judgement about which operations a *remote*
  * device should reach, and it is deliberately conservative: an endpoint this
  * list does not name is reachable by any paired device.
- * @module dsh-relay/privileged
+ * @module dsh-edge-connect/privileged
  */
 
 /**

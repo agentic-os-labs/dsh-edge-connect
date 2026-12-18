@@ -7,14 +7,14 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { Authenticator } from '../src/auth/index.ts'
-import { Config, assertCoherent, plainConfig, type Config as RelayConfig } from '../src/config.ts'
+import { Config, assertCoherent, plainConfig, type Config as EdgeConnectConfig } from '../src/config.ts'
 import { isPrivateAddress, localAddresses } from '../src/fence.ts'
-import { RelayStore } from '../src/state.ts'
+import { EdgeConnectStore } from '../src/state.ts'
 
 const NOW = 1_700_000_000_000
 
 let dir: string
-let store: RelayStore
+let store: EdgeConnectStore
 
 /**
  * A resolved config, in the plain values the plugin consumes.
@@ -25,13 +25,13 @@ let store: RelayStore
  * what the plugin itself does, and it is the only way these assertions are
  * about the relay's behaviour rather than about schemastery's.
  */
-function configFor(overrides: Partial<RelayConfig> = {}): RelayConfig {
+function configFor(overrides: Partial<EdgeConnectConfig> = {}): EdgeConnectConfig {
   return plainConfig(Config({ stateDir: dir, ...overrides }) as Parameters<typeof plainConfig>[0])
 }
 
 beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'dsh-relay-test-'))
-  store = await RelayStore.open(dir)
+  dir = await mkdtemp(join(tmpdir(), 'dsh-edge-connect-test-'))
+  store = await EdgeConnectStore.open(dir)
 })
 
 afterEach(async () => {
@@ -39,7 +39,7 @@ afterEach(async () => {
   await rm(dir, { recursive: true, force: true })
 })
 
-describe('RelayStore', () => {
+describe('EdgeConnectStore', () => {
   it('creates a state file with a signing key on first open', () => {
     expect(store.state.signingKey).toMatch(/^[\w-]{20,}$/)
     expect(store.state.devices).toEqual({})
@@ -47,7 +47,7 @@ describe('RelayStore', () => {
 
   it('persists across reopen', async () => {
     await store.update((draft) => { draft.signingKey = 'pinned' })
-    const reopened = await RelayStore.open(dir)
+    const reopened = await EdgeConnectStore.open(dir)
     expect(reopened.state.signingKey).toBe('pinned')
     await reopened.close()
   })
@@ -68,7 +68,7 @@ describe('RelayStore', () => {
 
   it('refuses a file from another format version rather than resetting to "no password"', async () => {
     await writeFile(join(dir, 'state.json'), JSON.stringify({ version: 99, devices: {}, grants: {} }))
-    await expect(RelayStore.open(dir)).rejects.toThrow(/format version/)
+    await expect(EdgeConnectStore.open(dir)).rejects.toThrow(/format version/)
   })
 })
 
@@ -286,7 +286,7 @@ describe('Authenticator', () => {
 
       await auth.signOutEverywhere()
 
-      expect(auth.identify({ headers: { cookie: `dsh_relay_session=${cookie}` }, address: '192.168.1.9', local: false }, NOW).credential).toBe('none')
+      expect(auth.identify({ headers: { cookie: `dsh_edge_connect_session=${cookie}` }, address: '192.168.1.9', local: false }, NOW).credential).toBe('none')
       expect(auth.identify({ headers: { authorization: `Bearer ${paired!.token}` }, address: '192.168.1.9', local: false }, NOW).credential).toBe('none')
       auth.dispose()
     })

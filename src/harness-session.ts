@@ -17,7 +17,7 @@
  * could call any harness API in-process without a cookie at all. Minting one
  * only lets it speak the same HTTP contract as the browser.
  *
- * @module dsh-relay/harness-session
+ * @module dsh-edge-connect/harness-session
  */
 
 import { createHash, createHmac, randomBytes } from 'node:crypto'

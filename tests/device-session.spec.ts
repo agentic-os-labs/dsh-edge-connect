@@ -19,11 +19,11 @@ import type { Duplex } from 'node:stream'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { Authenticator, DEVICE_COOKIE, SESSION_COOKIE } from '../src/auth/index.ts'
 import { HANDOFF_TTL_MS, HandoffCodes } from '../src/auth/handoff.ts'
-import { injectRelayLink } from '../src/badge.ts'
-import { Config, plainConfig, type Config as RelayConfig } from '../src/config.ts'
+import { injectEdgeConnectLink } from '../src/badge.ts'
+import { Config, plainConfig, type Config as EdgeConnectConfig } from '../src/config.ts'
 import { filterDescribeAnswer, rebuildScopedRequest } from '../src/proxy/scoped-settings.ts'
-import { reachesScopedSettings, startListener, type RelayListener, type RelayRuntime } from '../src/server.ts'
-import { RelayStore } from '../src/state.ts'
+import { reachesScopedSettings, startListener, type EdgeConnectListener, type EdgeRuntime } from '../src/server.ts'
+import { EdgeConnectStore } from '../src/state.ts'
 import { certificateSans, loadCertificate } from '../src/tls.ts'
 
 /** The RFC 6455 handshake GUID, so the fake upstream can answer a real upgrade. */
@@ -50,15 +50,15 @@ let received: Received[] = []
 let describeMode: DescribeMode = 'normal'
 
 let dir: string
-let store: RelayStore
+let store: EdgeConnectStore
 let auth: Authenticator
-let relay: RelayListener
-let extraListeners: RelayListener[] = []
+let relay: EdgeConnectListener
+let extraListeners: EdgeConnectListener[] = []
 let base: string
 
 /** Every namespace the fake harness describes; only one may ever reach a remote client. */
 const ALL_NAMESPACES = [
-  { ns: 'relay', revision: 3, value: { privilegedMethods: 'loopback-only' } },
+  { ns: 'edge-connect', revision: 3, value: { privilegedMethods: 'loopback-only' } },
   { ns: 'ui-sync', revision: 7, value: { targets: { 'dsh-pet|shell.overlay|pet': 'phone' } } },
   { ns: 'llm', revision: 1, value: { apiKey: '[redacted]', baseUrl: 'https://example.invalid' } },
 ]
@@ -147,7 +147,7 @@ function answerDescribe(res: ServerResponse, rpcId: string): void {
 }
 
 /** A resolved config in plain values, loopback-only unless a test says otherwise. */
-function configFor(overrides: Partial<RelayConfig> = {}): RelayConfig {
+function configFor(overrides: Partial<EdgeConnectConfig> = {}): EdgeConnectConfig {
   return plainConfig(Config({
     stateDir: dir,
     port: 0,
@@ -159,12 +159,12 @@ function configFor(overrides: Partial<RelayConfig> = {}): RelayConfig {
 }
 
 /** Start the relay under test, replacing the one beforeEach started. */
-async function restartRelay(overrides: Partial<RelayConfig> = {}): Promise<RelayRuntime> {
+async function restartEdgeConnect(overrides: Partial<EdgeConnectConfig> = {}): Promise<EdgeRuntime> {
   await relay.close()
   auth.dispose()
   const config = configFor(overrides)
   auth = new Authenticator(store, config)
-  const runtime: RelayRuntime = {
+  const runtime: EdgeRuntime = {
     auth,
     config,
     target: { host: '127.0.0.1', port: upstreamPort, timeoutMs: 5000 },
@@ -175,7 +175,7 @@ async function restartRelay(overrides: Partial<RelayConfig> = {}): Promise<Relay
   return runtime
 }
 
-/** Pair one device the way `/relay/pair` does, and return its token and id. */
+/** Pair one device the way `/edge-connect/pair` does, and return its token and id. */
 async function pairDevice(name = 'Phone'): Promise<{ token: string, deviceId: string }> {
   const { code } = auth.pairing.issue(8, 300_000, Date.now())
   const paired = await auth.pair({ code, name, address: '203.0.113.9' }, Date.now())
@@ -200,7 +200,7 @@ async function call(path: string, init: { method?: string, headers?: Record<stri
 
 /** Ask for a handoff code with a bearer token. */
 async function openSession(token: string, body?: Record<string, string>): Promise<{ status: number, json: Record<string, unknown> }> {
-  const answer = await call('/relay/session/open', {
+  const answer = await call('/edge-connect/session/open', {
     method: 'POST',
     headers: {
       ...REMOTE,
@@ -294,8 +294,8 @@ beforeEach(async () => {
   received = []
   describeMode = 'normal'
   extraListeners = []
-  dir = await mkdtemp(join(tmpdir(), 'dsh-relay-device-session-'))
-  store = await RelayStore.open(dir)
+  dir = await mkdtemp(join(tmpdir(), 'dsh-edge-connect-device-session-'))
+  store = await EdgeConnectStore.open(dir)
   await startUpstream()
   const config = configFor()
   auth = new Authenticator(store, config)
@@ -326,8 +326,8 @@ describe('device to WebView session handoff', () => {
     expect(opened.status).toBe(200)
     const code = String(opened.json.code)
     expect(code).toMatch(/^[A-Za-z0-9_-]{32}$/)
-    expect(opened.json.path).toBe(`/relay/session/enter?code=${code}`)
-    expect(opened.json.url).toBe(`${base}/relay/session/enter?code=${code}`)
+    expect(opened.json.path).toBe(`/edge-connect/session/enter?code=${code}`)
+    expect(opened.json.url).toBe(`${base}/edge-connect/session/enter?code=${code}`)
     expect(Number(opened.json.expiresAt)).toBeGreaterThanOrEqual(before + HANDOFF_TTL_MS)
     expect(Number(opened.json.expiresAt)).toBeLessThanOrEqual(Date.now() + HANDOFF_TTL_MS)
 
@@ -394,13 +394,13 @@ describe('device to WebView session handoff', () => {
     // Issued straight into the store a minute and more ago: the device itself
     // is newer than that, so the open route would refuse to backdate it.
     const stale = auth.handoffs.issue(deviceId, '/', Date.now() - HANDOFF_TTL_MS - 1000)
-    const answer = await call(`/relay/session/enter?code=${stale.code}`, { headers: { ...REMOTE } })
+    const answer = await call(`/edge-connect/session/enter?code=${stale.code}`, { headers: { ...REMOTE } })
     expect(answer.status).toBe(403)
     expect(answer.headers.get('set-cookie')).toBeNull()
   })
 
   it('refuses a code nobody issued', async () => {
-    const answer = await call(`/relay/session/enter?code=${randomBytes(24).toString('base64url')}`, {
+    const answer = await call(`/edge-connect/session/enter?code=${randomBytes(24).toString('base64url')}`, {
       headers: { ...REMOTE, accept: 'application/json' },
     })
     expect(answer.status).toBe(403)
@@ -419,20 +419,20 @@ describe('device to WebView session handoff', () => {
   it('opens only for a bearer token, never for a cookie or the operator', async () => {
     const { token, deviceId } = await pairDevice()
     const cookie = await deviceCookie(token)
-    const asCookie = await call('/relay/session/open', { method: 'POST', headers: { ...REMOTE, cookie } })
+    const asCookie = await call('/edge-connect/session/open', { method: 'POST', headers: { ...REMOTE, cookie } })
     expect(asCookie.status).toBe(403)
 
     const signIn = auth.sessionGrant(Date.now())
-    const asSignIn = await call('/relay/session/open', {
+    const asSignIn = await call('/edge-connect/session/open', {
       method: 'POST',
       headers: { ...REMOTE, cookie: `${SESSION_COOKIE}=${encodeURIComponent(signIn.cookie)}` },
     })
     expect(asSignIn.status).toBe(403)
 
-    const asOperator = await call('/relay/session/open', { method: 'POST' })
+    const asOperator = await call('/edge-connect/session/open', { method: 'POST' })
     expect(asOperator.status).toBe(403)
 
-    const anonymous = await call('/relay/session/open', { method: 'POST', headers: { ...REMOTE } })
+    const anonymous = await call('/edge-connect/session/open', { method: 'POST', headers: { ...REMOTE } })
     expect(anonymous.status).toBe(403)
 
     await auth.revoke(deviceId, Date.now())
@@ -462,7 +462,7 @@ describe('unpairing ends the WebView session', () => {
     expect((await call('/', { headers: { ...REMOTE, cookie } })).status).toBe(403)
     const document = await call('/', { headers: { ...REMOTE, cookie, accept: 'text/html' } })
     expect(document.status).toBe(303)
-    expect(document.headers.get('location')).toBe('/relay/login?next=%2F')
+    expect(document.headers.get('location')).toBe('/edge-connect/login?next=%2F')
   })
 
   it('closes that device\'s open WebSockets, and only that device\'s', async () => {
@@ -500,10 +500,10 @@ describe('what the WebView cookie is', () => {
     const { token } = await pairDevice()
     const cookie = await deviceCookie(token)
     const headers = { ...REMOTE, cookie, accept: 'application/json' }
-    expect((await call('/relay/devices', { headers })).status).toBe(403)
-    expect((await call('/relay/computers', { headers })).status).toBe(403)
-    expect((await call('/relay/pair/new', { method: 'POST', headers })).status).toBe(403)
-    expect((await call('/relay/signout-everywhere', { method: 'POST', headers })).status).toBe(403)
+    expect((await call('/edge-connect/devices', { headers })).status).toBe(403)
+    expect((await call('/edge-connect/computers', { headers })).status).toBe(403)
+    expect((await call('/edge-connect/pair/new', { method: 'POST', headers })).status).toBe(403)
+    expect((await call('/edge-connect/signout-everywhere', { method: 'POST', headers })).status).toBe(403)
     expect(auth.devices).toHaveLength(1)
   })
 
@@ -512,7 +512,7 @@ describe('what the WebView cookie is', () => {
     const value = (await deviceCookie(token)).slice(DEVICE_COOKIE.length + 1)
     const relabelled = `${SESSION_COOKIE}=${value}`
     expect((await call('/', { headers: { ...REMOTE, cookie: relabelled } })).status).toBe(403)
-    expect((await call('/relay/devices', { headers: { ...REMOTE, cookie: relabelled } })).status).toBe(403)
+    expect((await call('/edge-connect/devices', { headers: { ...REMOTE, cookie: relabelled } })).status).toBe(403)
   })
 
   it('does not accept a sign-in cookie under its own name either', async () => {
@@ -578,7 +578,7 @@ describe('what the WebView cookie is', () => {
         request.end()
       })
 
-    const opened = await tlsCall('POST', '/relay/session/open', { authorization: `Bearer ${token}` })
+    const opened = await tlsCall('POST', '/edge-connect/session/open', { authorization: `Bearer ${token}` })
     expect(opened.status).toBe(200)
     const json = JSON.parse(opened.body) as { path: string, url: string }
     expect(json.url).toBe(`https://127.0.0.1:${String(tls.port)}${json.path}`)
@@ -623,14 +623,14 @@ describe('the ui-sync settings namespace under loopback-only', () => {
     const cookie = await deviceCookie(token)
     const viaWebView = await rpc('settings/describe', envelope('settings/describe', {}), { cookie })
     expect(viaWebView.status).toBe(200)
-    expect(viaWebView.text).not.toContain('"relay"')
+    expect(viaWebView.text).not.toContain('"edge-connect"')
     const signIn = auth.sessionGrant(Date.now())
     const viaSignIn = await rpc('settings/describe', envelope('settings/describe', {}), {
       cookie: `${SESSION_COOKIE}=${encodeURIComponent(signIn.cookie)}`,
     })
     expect(viaSignIn.status).toBe(200)
     expect(viaSignIn.text).toContain('"ui-sync"')
-    expect(viaSignIn.text).not.toContain('"relay"')
+    expect(viaSignIn.text).not.toContain('"edge-connect"')
   })
 
   it('writes the ui-sync namespace', async () => {
@@ -646,7 +646,7 @@ describe('the ui-sync settings namespace under loopback-only', () => {
   it('refuses a write to any other namespace without reaching the harness', async () => {
     const { token } = await pairDevice()
     const bearer = { authorization: `Bearer ${token}` }
-    for (const ns of ['relay', 'llm', 'ui-sync ', 'UI-SYNC', '']) {
+    for (const ns of ['edge-connect', 'llm', 'ui-sync ', 'UI-SYNC', '']) {
       const answer = await rpc('settings/mutate', envelope('settings/mutate', { ns, ops: [] }), bearer)
       expect(answer.status).toBe(403)
     }
@@ -660,13 +660,13 @@ describe('the ui-sync settings namespace under loopback-only', () => {
     const bearer = { authorization: `Bearer ${token}` }
     // JSON.parse keeps the last duplicate. Either order, the harness receives
     // only the namespace the relay checked.
-    const sneaky = '{"type":"client-request","rpcId":"r1","method":"settings/mutate","payload":{"args":{"ns":"ui-sync","ns":"relay","ops":[]}}}'
+    const sneaky = '{"type":"client-request","rpcId":"r1","method":"settings/mutate","payload":{"args":{"ns":"ui-sync","ns":"edge-connect","ops":[]}}}'
     expect((await rpc('settings/mutate', sneaky, bearer)).status).toBe(403)
-    const reversed = '{"type":"client-request","rpcId":"r2","method":"settings/mutate","payload":{"args":{"ns":"relay","ns":"ui-sync","ops":[]}}}'
+    const reversed = '{"type":"client-request","rpcId":"r2","method":"settings/mutate","payload":{"args":{"ns":"edge-connect","ns":"ui-sync","ops":[]}}}'
     expect((await rpc('settings/mutate', reversed, bearer)).status).toBe(200)
     const forwarded = seenAt('/api/settings/mutate')
     expect(forwarded).toHaveLength(1)
-    expect(forwarded[0]?.body).not.toContain('relay')
+    expect(forwarded[0]?.body).not.toContain('edge-connect')
     expect(forwarded[0]?.body).toBe(JSON.stringify({ type: 'client-request', rpcId: 'r2', method: 'settings/mutate', payload: { args: { ns: 'ui-sync', ops: [] } } }))
     expect(forwarded[0]?.headers['content-length']).toBe(String(Buffer.byteLength(forwarded[0]?.body ?? '')))
   })
@@ -682,7 +682,7 @@ describe('the ui-sync settings namespace under loopback-only', () => {
       // refuse the mismatch too, and the relay must not judge either one alone.
       ['settings/describe', envelope('settings/mutate', { ns: 'ui-sync', ops: [] })],
       ['settings/mutate', envelope('settings/describe', {})],
-      ['settings/describe', envelope('settings/describe', { ns: 'relay' })],
+      ['settings/describe', envelope('settings/describe', { ns: 'edge-connect' })],
       ['settings/describe', JSON.stringify({ type: 'client-request', rpcId: 'r', method: 'settings/describe', payload: { args: {}, more: 1 } })],
       ['settings/describe', JSON.stringify({ type: 'client-request', rpcId: 'r', method: 'settings/describe', payload: { args: [] } })],
       ['settings/describe', JSON.stringify({ type: 'something-else', rpcId: 'r', method: 'settings/describe', payload: { args: {} } })],
@@ -759,13 +759,13 @@ describe('the ui-sync settings namespace under loopback-only', () => {
   })
 
   it('leaves allow-authenticated as it was: the whole plane, unfiltered', async () => {
-    await restartRelay({ privilegedMethods: 'allow-authenticated' })
+    await restartEdgeConnect({ privilegedMethods: 'allow-authenticated' })
     const { token } = await pairDevice()
     const answer = await rpc('settings/describe', envelope('settings/describe', {}), { authorization: `Bearer ${token}` })
     expect(answer.status).toBe(200)
-    expect(answer.text).toContain('"relay"')
+    expect(answer.text).toContain('"edge-connect"')
     expect(answer.text).toContain('"llm"')
-    const write = await rpc('settings/mutate', envelope('settings/mutate', { ns: 'relay', ops: [] }), { authorization: `Bearer ${token}` })
+    const write = await rpc('settings/mutate', envelope('settings/mutate', { ns: 'edge-connect', ops: [] }), { authorization: `Bearer ${token}` })
     expect(write.status).toBe(200)
   })
 })
@@ -802,7 +802,7 @@ describe('the uiSyncSettings owner switch', () => {
   })
 
   it('on, serves the ui-sync calls to every signed-in credential', async () => {
-    await restartRelay({ uiSyncSettings: true })
+    await restartEdgeConnect({ uiSyncSettings: true })
     const { token } = await pairDevice()
     const cookie = await deviceCookie(token)
     const signIn = auth.sessionGrant(Date.now())
@@ -820,7 +820,7 @@ describe('the uiSyncSettings owner switch', () => {
   })
 
   it('off, pins both calls exactly like before 0.5.0, and the harness sees nothing', async () => {
-    await restartRelay({ uiSyncSettings: false })
+    await restartEdgeConnect({ uiSyncSettings: false })
     const { token } = await pairDevice()
     const cookie = await deviceCookie(token)
     const signIn = auth.sessionGrant(Date.now())
@@ -847,7 +847,7 @@ describe('the uiSyncSettings owner switch', () => {
   })
 
   it('off, the operator at the machine still reaches settings', async () => {
-    await restartRelay({ uiSyncSettings: false })
+    await restartEdgeConnect({ uiSyncSettings: false })
     const answer = await call('/api/settings/describe', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -855,11 +855,11 @@ describe('the uiSyncSettings owner switch', () => {
     })
     expect(answer.status).toBe(200)
     // Loopback is forwarded unfiltered, as it always was.
-    expect(answer.text).toContain('"relay"')
+    expect(answer.text).toContain('"edge-connect"')
   })
 
   it('off, changes nothing under allow-authenticated', async () => {
-    await restartRelay({ privilegedMethods: 'allow-authenticated', uiSyncSettings: false })
+    await restartEdgeConnect({ privilegedMethods: 'allow-authenticated', uiSyncSettings: false })
     const { token } = await pairDevice()
     const answer = await rpc('settings/describe', envelope('settings/describe', {}), { authorization: `Bearer ${token}` })
     expect(answer.status).toBe(200)
@@ -892,7 +892,7 @@ describe('the scoped request and answer, on their own', () => {
       rpcId: 'r',
       method: 'settings/describe',
       payload: { args: {} },
-      extra: { ns: 'relay' },
+      extra: { ns: 'edge-connect' },
     })
     expect(rebuilt.ok && Object.keys(rebuilt.body)).toEqual(['type', 'rpcId', 'method', 'payload'])
   })
@@ -901,7 +901,7 @@ describe('the scoped request and answer, on their own', () => {
     const filtered = filterDescribeAnswer({
       type: 'server-response',
       rpcId: 'r',
-      result: { ok: true, value: { writable: false, hasDocument: true, namespaces: [{ ns: 'ui-sync' }, { ns: 'ui-sync-evil' }, { ns: 'relay' }, 'junk', null] } },
+      result: { ok: true, value: { writable: false, hasDocument: true, namespaces: [{ ns: 'ui-sync' }, { ns: 'ui-sync-evil' }, { ns: 'edge-connect' }, 'junk', null] } },
     })
     expect(filtered).toEqual({
       type: 'server-response',
@@ -960,10 +960,10 @@ describe('handoff codes', () => {
   })
 })
 
-describe('the Relay link inside an embedding page', () => {
+describe('the EdgeConnect link inside an embedding page', () => {
   it('hides when the page marks its html element, and still needs no script', () => {
-    const injected = injectRelayLink('<!doctype html><html><body></body></html>')
-    expect(injected).toContain('html[data-dsh-relay-badge="off"] #dsh-relay-link { display: none !important; }')
+    const injected = injectEdgeConnectLink('<!doctype html><html><body></body></html>')
+    expect(injected).toContain('html[data-dsh-edge-connect-badge="off"] #dsh-edge-connect-link { display: none !important; }')
     expect(injected).not.toContain('<script')
   })
 })

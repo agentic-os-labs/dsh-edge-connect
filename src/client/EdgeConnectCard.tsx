@@ -24,12 +24,12 @@
  * not only for consistency: saving a relay field rebinds the listeners and
  * drops the connections in flight, so a control that committed as it settled
  * turned one change of mind into several disconnections.
- * @module dsh-relay/client/RelayCard
+ * @module dsh-edge-connect/client/EdgeConnectCard
  */
 
 import { useEffect, useState } from 'react'
 import { SettingsForm, SettingsValueField } from '@deepseek-ai/dsh-client-ui-primitives'
-import css from './RelayCard.module.css'
+import css from './EdgeConnectCard.module.css'
 
 /** One setting the card exposes as a free-text or whole-number field. */
 interface Field {
@@ -132,7 +132,7 @@ const CHOICES: readonly Choice[] = [
 ]
 
 /** The relay configuration this card reads. */
-export interface RelayValue {
+export interface EdgeConnectValue {
   readonly bind?: string
   readonly port?: number
   readonly tls?: string
@@ -163,8 +163,8 @@ export interface Shell {
 }
 
 /** The projection the renderer's bound hook returns. */
-export interface RelayCardState extends Shell {
-  readonly value: RelayValue | undefined
+export interface EdgeConnectCardState extends Shell {
+  readonly value: EdgeConnectValue | undefined
   readonly bind: FieldState
   readonly port: FieldState
   readonly proxyTimeoutMs: FieldState
@@ -178,11 +178,11 @@ export interface RelayCardState extends Shell {
 }
 
 /** Props the renderer composes for this card. */
-export interface RelayCardProps {
+export interface EdgeConnectCardProps {
   /** Which part of the card the platform is asking for. */
   view?: 'summary' | 'page'
   /** Bound from the injected `hooks` compartment. */
-  useRelayCard: <T>(select: (state: RelayCardState) => T) => T
+  useEdgeConnectCard: <T>(select: (state: EdgeConnectCardState) => T) => T
   /** Stage draft text for one section field. */
   edit: (field: string, text: string) => void
   /** Stage a clear, so saving lets the field re-inherit the composition layer. */
@@ -193,7 +193,7 @@ export interface RelayCardProps {
   discard: () => void
 }
 
-/** Tunnel discovery result returned by the host's `/relay/tunnel/status`. */
+/** Tunnel discovery result returned by the host's `/edge-connect/tunnel/status`. */
 interface CloudflareTunnelStatus {
   readonly enabled: boolean
   readonly executableFound: boolean
@@ -212,7 +212,7 @@ interface CloudflareTunnelStatus {
  * @param state - the page's projection.
  * @returns the option string the control should show as selected.
  */
-function currentChoice(choice: Choice, state: RelayCardState): string {
+function currentChoice(choice: Choice, state: EdgeConnectCardState): string {
   const text = state[choice.field].text
   return text === '' ? choice.fallback : text
 }
@@ -222,15 +222,15 @@ function currentChoice(choice: Choice, state: RelayCardState): string {
  * @param props - the bound snapshot hook and the form actions.
  * @returns the one-liner or the form; the platform supplies the frame.
  */
-export function RelayCard(props: RelayCardProps) {
-  const state = props.useRelayCard(current => current)
+export function EdgeConnectCard(props: EdgeConnectCardProps) {
+  const state = props.useEdgeConnectCard(current => current)
   const [tunnel, setTunnel] = useState<CloudflareTunnelStatus | null>(null)
   const [tunnelError, setTunnelError] = useState(false)
 
   useEffect(() => {
     if (props.view !== 'page') return
     let alive = true
-    fetch('/relay/tunnel/status', { headers: { accept: 'application/json' }, cache: 'no-store' })
+    fetch('/edge-connect/tunnel/status', { headers: { accept: 'application/json' }, cache: 'no-store' })
       .then(async (response) => {
         if (!response.ok) throw new Error(`HTTP ${String(response.status)}`)
         return await response.json() as { cloudflare?: CloudflareTunnelStatus }
@@ -283,7 +283,7 @@ export function RelayCard(props: RelayCardProps) {
           invalidLabel="Enter a number, or leave blank to use the default."
           numeric={field.numeric}
           disabled={disabled}
-          {...state[field.field as keyof RelayCardState] as FieldState}
+          {...state[field.field as keyof EdgeConnectCardState] as FieldState}
           onEdit={(text) => { props.edit(field.field, text) }}
           onReset={() => { props.resetField(field.field) }}
         />
@@ -360,10 +360,10 @@ export function RelayCard(props: RelayCardProps) {
       ))}
 
       <div className={css.actions}>
-        <a className={css.action} href="/relay/pair">Pair a device</a>
-        <a className={css.action} href="/relay/devices">Paired devices</a>
-        <a className={css.action} href="/relay/computers">Computers</a>
-        <a className={css.action} href="/relay/password">Change the password</a>
+        <a className={css.action} href="/edge-connect/pair">Pair a device</a>
+        <a className={css.action} href="/edge-connect/devices">Paired devices</a>
+        <a className={css.action} href="/edge-connect/computers">Computers</a>
+        <a className={css.action} href="/edge-connect/password">Change the password</a>
       </div>
 
       <p className={css.hint}>

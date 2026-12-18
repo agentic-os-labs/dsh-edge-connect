@@ -12,7 +12,7 @@
  * buttons in an action row — `.btn` gives an anchor the same capsule the
  * harness's Button primitive gives a `button`, so a person reads one weight
  * and one hit target whether the action posts a form or follows a link.
- * @module dsh-relay/pages/views
+ * @module dsh-edge-connect/pages/views
  */
 
 import type { PairingAddress } from '../origins.ts'
@@ -68,7 +68,7 @@ export function loginPage(options: {
   <h1>Sign in</h1>
   <p>This relay fronts a DeepSeek Harness on this machine.</p>
   ${notice}
-  <form method="post" action="/relay/login">
+  <form method="post" action="/edge-connect/login">
     <input type="hidden" name="next" value="${escapeHtml(options.next)}">
     <label for="password">Password</label>
     <input id="password" name="password" type="password" autocomplete="current-password" required autofocus>
@@ -100,7 +100,7 @@ export function passwordPage(options: {
     : `<div class="notice error">${escapeHtml(options.error)}</div>`
   const heading = options.hasPassword ? 'Change the password' : 'Set a password'
   const lead = options.hasPassword
-    ? 'Replacing it does not sign anyone out. Use <a href="/relay/devices">sign out everywhere</a> on the '
+    ? 'Replacing it does not sign anyone out. Use <a href="/edge-connect/devices">sign out everywhere</a> on the '
       + 'devices page for that.'
     : 'Nobody can sign in from the network until you set one. Anyone who does can run commands on this machine, because that is what the agent does.'
   return page({
@@ -109,7 +109,7 @@ export function passwordPage(options: {
   <h1>${escapeHtml(heading)}</h1>
   <p>${lead}</p>
   ${notice}
-  <form method="post" action="/relay/password">
+  <form method="post" action="/edge-connect/password">
     <input type="hidden" name="next" value="${escapeHtml(options.next)}">
     <label for="password">${options.hasPassword ? 'New password' : 'Password'}</label>
     <input id="password" name="password" type="password" autocomplete="new-password" required minlength="10" autofocus>
@@ -120,7 +120,7 @@ export function passwordPage(options: {
   <p class="caption">At least 10 characters. Only reachable from the machine running the harness${
     options.hasPassword ? ', or with an existing session' : ''}.</p>
   <div class="actions">
-    <a class="btn outline" href="/relay/devices">Paired devices</a>
+    <a class="btn outline" href="/edge-connect/devices">Paired devices</a>
   </div>
   <div class="actions">
     <a class="btn ghost" href="/">Back to the harness</a>
@@ -162,7 +162,7 @@ export function pairPage(options: {
   // Tailscale only when `origins.ts` verified the address belongs to Tailscale.
   const picker = options.origins === undefined
     ? ''
-    : `<form method="get" action="/relay/pair" class="origins">
+    : `<form method="get" action="/edge-connect/pair" class="origins">
     <label for="origin">Address your device can reach</label>
     <select id="origin" name="origin">
       ${options.origins.map(entry => `<option value="${escapeHtml(entry.origin)}"${entry.origin === options.url ? ' selected' : ''}>${escapeHtml(entry.label)}</option>`).join('\n      ')}
@@ -182,7 +182,7 @@ export function pairPage(options: {
     title: 'Pair a device',
     body: `
   <h1>Pair a device</h1>
-  <p>Scan this with the DSH Mobile app, or open <span class="mono">${escapeHtml(options.url)}/relay/pair</span> on the device and type the code.</p>
+  <p>Scan this with the DSH Mobile app, or open <span class="mono">${escapeHtml(options.url)}/edge-connect/pair</span> on the device and type the code.</p>
   <div class="qr">${options.qrSvg}</div>
   ${picker}
   ${noNetwork}
@@ -191,11 +191,11 @@ export function pairPage(options: {
   ${plain}
   ${pin}
   <div class="actions">
-    <form method="post" action="/relay/pair/new">
+    <form method="post" action="/edge-connect/pair/new">
       <button class="outline" type="submit">New code</button>
     </form>
-    <a class="btn outline" href="/relay/devices">Paired devices</a>
-    <a class="btn outline" href="/relay/computers">Computers</a>
+    <a class="btn outline" href="/edge-connect/devices">Paired devices</a>
+    <a class="btn outline" href="/edge-connect/computers">Computers</a>
   </div>
   <div class="actions">
     <a class="btn ghost" href="/">Back to the harness</a>
@@ -219,7 +219,7 @@ export function claimPage(options: { readonly error?: string | undefined, readon
   <h1>Pair this device</h1>
   <p>Enter the code shown on the machine running the harness.</p>
   ${notice}
-  <form method="post" action="/relay/pair">
+  <form method="post" action="/edge-connect/pair">
     <label for="code">Pairing code</label>
     <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code"
            required value="${escapeHtml(options.code ?? '')}" ${options.code === undefined ? 'autofocus' : ''}>
@@ -262,7 +262,7 @@ export function pairedPage(options: {
   ${plain}
   <div class="actions">
     <a class="btn primary" href="/">Open the harness</a>
-    <a class="btn outline" href="/relay/devices">Paired devices</a>
+    <a class="btn outline" href="/edge-connect/devices">Paired devices</a>
   </div>`,
   })
 }
@@ -293,7 +293,7 @@ export function devicesPage(options: {
       </div>
       <div class="end">
         <span class="dot ${device.lastSeenAt === undefined ? 'off' : 'ok'}"></span>
-        <form method="post" action="/relay/devices/revoke">
+        <form method="post" action="/edge-connect/devices/revoke">
           <input type="hidden" name="deviceId" value="${escapeHtml(device.id)}">
           <button class="outline sm" type="submit">Revoke</button>
         </form>
@@ -334,14 +334,14 @@ export function devicesPage(options: {
     <span class="dot ${options.hasPassword ? 'ok' : 'off'}"></span>
   </div>
   <div class="actions">
-    <form method="post" action="/relay/pair/new">
+    <form method="post" action="/edge-connect/pair/new">
       <button class="primary" type="submit">Pair a new device</button>
     </form>
-    <a class="btn outline" href="/relay/computers">Computers</a>
+    <a class="btn outline" href="/edge-connect/computers">Computers</a>
   </div>
   <div class="actions">
-    <a class="btn outline" href="/relay/password">${options.hasPassword ? 'Change the password' : 'Set a password'}</a>
-    <form method="post" action="/relay/signout-everywhere">
+    <a class="btn outline" href="/edge-connect/password">${options.hasPassword ? 'Change the password' : 'Set a password'}</a>
+    <form method="post" action="/edge-connect/signout-everywhere">
       <button class="outline" type="submit">Sign out everywhere</button>
     </form>
   </div>
@@ -391,7 +391,7 @@ export function computersPage(options: {
       : '',
     options.enabled
       ? ''
-      : '<div class="notice warn">Linking computers is turned off in this relay\'s settings. Turn on <strong>Link with other computers</strong> under Plugins → dsh-relay → Configure.</div>',
+      : '<div class="notice warn">Linking computers is turned off in this relay\'s settings. Turn on <strong>Link with other computers</strong> under Plugins → dsh-edge-connect → Configure.</div>',
   ].join('\n  ')
 
   const addresses = options.origins.length === 0
@@ -409,7 +409,7 @@ export function computersPage(options: {
   const connectForm = options.enabled && options.origins.length > 0 && options.fingerprint !== undefined
     ? `<h2>Connect to another PC</h2>
   <p>On the other PC, open its <strong>Pair a device</strong> page. It shows the code and pin this form asks for.</p>
-  <form method="post" action="/relay/computers/connect">
+  <form method="post" action="/edge-connect/computers/connect">
     <label for="selfUrl">This PC's address the other PC will use</label>
     <select id="selfUrl" name="selfUrl" autocomplete="off">
         ${originOptions}
@@ -438,12 +438,12 @@ export function computersPage(options: {
       <div class="end">
         <span class="dot ${online ? 'ok' : 'off'}"></span>
         ${online && options.navigable
-          ? `<form method="post" action="/relay/computers/open">
+          ? `<form method="post" action="/edge-connect/computers/open">
           <input type="hidden" name="peerId" value="${escapeHtml(peer.id)}">
           <button class="primary sm" type="submit">Open</button>
         </form>`
           : '<button class="primary sm" type="button" disabled>Open</button>'}
-        <form method="post" action="/relay/computers/unlink">
+        <form method="post" action="/edge-connect/computers/unlink">
           <input type="hidden" name="peerId" value="${escapeHtml(peer.id)}">
           <button class="outline sm" type="submit">Unlink</button>
         </form>
@@ -483,7 +483,7 @@ export function computersPage(options: {
         <span class="name">Paired devices</span>
         <span class="sub">${String(options.deviceCount)} ${options.deviceCount === 1 ? 'device' : 'devices'}</span>
       </div>
-      <a class="btn outline sm" href="/relay/devices">Manage</a>
+      <a class="btn outline sm" href="/edge-connect/devices">Manage</a>
     </div>
   </div>
   ${pin}
@@ -491,8 +491,8 @@ export function computersPage(options: {
   <h2>Linked computers</h2>
   <div class="rows">${linked}</div>
   <div class="actions">
-    <a class="btn outline" href="/relay/pair">Pair a device</a>
-    <a class="btn outline" href="/relay/password">${options.hasPassword ? 'Change the password' : 'Set a password'}</a>
+    <a class="btn outline" href="/edge-connect/pair">Pair a device</a>
+    <a class="btn outline" href="/edge-connect/password">${options.hasPassword ? 'Change the password' : 'Set a password'}</a>
   </div>
   <div class="actions">
     <a class="btn ghost" href="/">Back to the harness</a>

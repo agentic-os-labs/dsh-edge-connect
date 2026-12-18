@@ -11,7 +11,7 @@
  * first and then verifies its SPKI itself. Node's default verification cannot
  * be used here for the same reason a paired phone pins a key: there is no CA
  * behind a relay's self-signed certificate.
- * @module dsh-relay/peers
+ * @module dsh-edge-connect/peers
  */
 
 import { randomBytes, timingSafeEqual } from 'node:crypto'

@@ -4,7 +4,7 @@
  * The tunnel lives and dies with the relay plugin: no Windows service, no
  * startup shortcut. If cloudflared exits unexpectedly it is restarted with a
  * capped backoff; an explicit stop prevents any further restart.
- * @module dsh-relay/tunnel
+ * @module dsh-edge-connect/tunnel
  */
 
 import { spawn, type ChildProcess } from 'node:child_process'

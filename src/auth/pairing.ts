@@ -9,7 +9,7 @@
  *
  * A code is single use, expires on a short window, and is compared in constant
  * time. Claiming one mints a bearer token whose hash is all the relay stores.
- * @module dsh-relay/auth/pairing
+ * @module dsh-edge-connect/auth/pairing
  */
 
 import { randomInt } from 'node:crypto'
@@ -90,7 +90,7 @@ export interface PairingPayload {
   /** Payload format version. */
   readonly v: 1
   /** Discriminator, so a scanner can tell this QR from any other. */
-  readonly kind: 'dsh-relay-pair'
+  readonly kind: 'dsh-edge-connect-pair'
   /** Primary origin, including scheme and port. Always the one to try first. */
   readonly url: string
   /**
@@ -129,7 +129,7 @@ export function pairingPayload(parts: {
   const urls = parts.urls === undefined ? undefined : [...new Set([parts.url, ...parts.urls])]
   return {
     v: 1,
-    kind: 'dsh-relay-pair',
+    kind: 'dsh-edge-connect-pair',
     url: parts.url,
     ...urls !== undefined && urls.length > 1 && { urls },
     ...parts.plainUrl !== undefined && { plainUrl: parts.plainUrl },

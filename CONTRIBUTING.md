@@ -23,10 +23,10 @@ To point a harness you already run at the built files, write a small overlay of 
 ```yaml
 # dev.cordis.yml
 - insert:
-    - id: relay
+    - id: edge-connect
       name: 'file:///D:/path/to/dsh-edge-connect/lib/index.js'
       config:
-        stateDir: 'D:/path/to/scratch/relay-state'
+        stateDir: 'D:/path/to/scratch/edge-connect-state'
         tls: 'off'
 ```
 

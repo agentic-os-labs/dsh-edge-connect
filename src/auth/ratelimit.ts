@@ -4,7 +4,7 @@
  * Both are keyed by source address and held in memory only: they are abuse
  * controls, not durable policy, and losing them on restart is correct — the
  * credentials themselves are what survive.
- * @module dsh-relay/auth/ratelimit
+ * @module dsh-edge-connect/auth/ratelimit
  */
 
 /** One address's live counters. */

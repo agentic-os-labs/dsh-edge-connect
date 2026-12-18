@@ -68,7 +68,7 @@ describe('hashToken', () => {
 
 describe('readCookie', () => {
   it('reads one cookie out of a multi-cookie header', () => {
-    expect(readCookie('a=1; dsh_relay_session=abc; b=2', 'dsh_relay_session')).toBe('abc')
+    expect(readCookie('a=1; dsh_edge_connect_session=abc; b=2', 'dsh_edge_connect_session')).toBe('abc')
   })
 
   it('decodes percent-encoding and tolerates absence', () => {

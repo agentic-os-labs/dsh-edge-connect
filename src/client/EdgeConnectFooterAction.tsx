@@ -1,5 +1,5 @@
 /**
- * The **Relay** action at the sidebar foot, beside the account menu.
+ * The **EdgeConnect** action at the sidebar foot, beside the account menu.
  *
  * The account popover (Settings / Feedback / Sign out) is the natural home for
  * this entry, but the harness does not offer a seat there: those rows are
@@ -15,13 +15,13 @@
  * page of the harness, it changes in place: the host half serves the relay's
  * pages on the harness origin too, which is what lets the desktop window show
  * them inside the app instead of opening a browser.
- * @module dsh-relay/client/RelayFooterAction
+ * @module dsh-edge-connect/client/EdgeConnectFooterAction
  */
 
-import css from './RelayFooterAction.module.css'
+import css from './EdgeConnectFooterAction.module.css'
 
 /** What the sidebar footer seat supplies, plus the action's injected opener. */
-export interface RelayFooterActionProps {
+export interface EdgeConnectFooterActionProps {
   /** Whether the sidebar renders wide content (false = the 56px rail). */
   readonly wide: boolean
   /** Change the page to the relay's own. Injected by `apply`. */
@@ -36,7 +36,7 @@ const LABEL = 'Edge Connect — pairing, devices, and password'
  * @param props - sidebar width state and the injected opener.
  * @returns the button.
  */
-export function RelayFooterAction({ wide, open }: RelayFooterActionProps) {
+export function EdgeConnectFooterAction({ wide, open }: EdgeConnectFooterActionProps) {
   return (
     <button
       type="button"

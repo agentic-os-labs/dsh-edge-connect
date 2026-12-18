@@ -23,7 +23,7 @@
  * rebinding listeners is exactly the kind of side effect that must not happen
  * while the plugin is unloading. An edit that also changes an ordinary field
  * remounts the plugin instead, which needs nothing from here.
- * @module dsh-relay/settings-section
+ * @module dsh-edge-connect/settings-section
  */
 
 import type { Context } from '@deepseek-ai/cordis'
@@ -37,7 +37,7 @@ const FIBER_DISPOSED = 4
 const FIBER_UNLOADING = 5
 
 /** The settings namespace this plugin owns, in both halves: the row id of the bundle patch. */
-export const RELAY_NAMESPACE = 'relay'
+export const EDGE_NAMESPACE = 'edge-connect'
 
 /**
  * The loader event announcing new values under this plugin's volatile

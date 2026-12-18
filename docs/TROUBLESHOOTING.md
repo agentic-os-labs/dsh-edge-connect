@@ -14,16 +14,16 @@ Find the symptom that matches yours. Commands use `dsh`; if you run the harness 
 Your profile directory is a pnpm workspace root, and some pnpm versions want you to confirm you mean to add to it. Add `-w`:
 
 ```sh
-dsh plugin --profile web add -w dsh-relay
+dsh plugin --profile web add -w dsh-edge-connect
 ```
 
-### `dsh-relay declares no dsh.bundle`
+### `dsh-edge-connect declares no dsh.bundle`
 
 The install didn't land properly. On Windows, the usual cause is installing from a local folder on a different drive from `~/.dsh`. pnpm writes a broken link in that case. Install from npm, or follow [Installing your checkout into a harness](../CONTRIBUTING.md#installing-your-checkout-into-a-harness), which uses a tarball.
 
-### The harness refuses to load dsh-relay and names a version range
+### The harness refuses to load dsh-edge-connect and names a version range
 
-Your harness version is outside the range this release supports. Check [supported versions](../README.md#supported-harness-versions) and install the matching dsh-relay release.
+Your harness version is outside the range this release supports. Check [supported versions](../README.md#supported-harness-versions) and install the matching dsh-edge-connect release.
 
 ### `error: unknown option '--relay-…'`
 
@@ -71,13 +71,13 @@ Nothing is listening on that port. Check that the relay started:
 netstat -ano | findstr 3443
 ```
 
-Also make sure `DSH_RELAY_DISABLE=1` isn't set in your environment.
+Also make sure `DSH_EDGE_CONNECT_DISABLE=1` isn't set in your environment.
 
 ### 403 in the browser
 
 The relay doesn't recognise the name you used to reach it. Use the IP address it printed at startup, or add the name to `publicHostnames`.
 
-### Every request is refused, even `/relay/health`, and the log says `untrusted-host`
+### Every request is refused, even `/edge-connect/health`, and the log says `untrusted-host`
 
 The relay only answers to loopback, its own addresses, and the names in `publicHostnames`. A request using any other name is refused, including the health check, so an app may report a running relay as missing. The log line shows the `Host` it refused. Add that to `publicHostnames`.
 
@@ -91,19 +91,19 @@ Give it a moment. On shutdown, the relay force-closes WebSocket connections that
 
 ### The relay let me in without a password
 
-That's expected on the machine running the harness. The relay treats loopback as you. Set a password at `/relay/password`, then try from another device to see the sign-in page.
+That's expected on the machine running the harness. The relay treats loopback as you. Set a password at `/edge-connect/password`, then try from another device to see the sign-in page.
 
 ### The QR scans, but the phone cannot connect
 
 The QR encodes a network address, and the phone cannot use one it is not on. On the pairing page, pick the address under **Address your device can reach** and scan the new code. Each choice is labelled `<adapter> — <numeric IP>` (`Wi-Fi — 192.168.1.122`, `Tailscale — 100.121.55.94`), so pick the adapter your phone is on; a link-local address (`169.254.x.x`) only works on the same physical link and is labelled as such. If the page says no network address was found, this machine is on no network the phone shares — open the relay's address on the phone directly and type the code instead.
 
-### `/relay/pair` on the harness port shows the pairing page
+### `/edge-connect/pair` on the harness port shows the pairing page
 
 That is expected: the relay serves its own pages on the harness's own origin, too, which is how the **Relay** action changes the page in place. The relay's listener still serves them separately on port 3443.
 
 ### I can't find the relay's settings
 
-They're at **Plugins → dsh-relay → Configure** on the `relay` row, and only on the machine running the harness, because the harness only offers settings to a loopback browser. From a phone, use the **Relay** link in the corner, or go to `/relay/devices`.
+They're at **Plugins → dsh-edge-connect → Configure** on the `relay` row, and only on the machine running the harness, because the harness only offers settings to a loopback browser. From a phone, use the **Relay** link in the corner, or go to `/edge-connect/devices`.
 
 ### The model picker is empty, and settings say "settings are unavailable in this browser"
 
@@ -145,7 +145,7 @@ The first visit to a linked computer's self-signed certificate needs one excepti
 
 ### Linking is refused everywhere
 
-Turn on **Link with other computers** under **Plugins → dsh-relay → Configure** on both computers. Linking is also refused when either relay serves plain HTTP, or when the claiming relay is reached on loopback: use its network address.
+Turn on **Link with other computers** under **Plugins → dsh-edge-connect → Configure** on both computers. Linking is also refused when either relay serves plain HTTP, or when the claiming relay is reached on loopback: use its network address.
 
 ## DSH Mobile
 

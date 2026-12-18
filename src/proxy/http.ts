@@ -4,7 +4,7 @@
  * Bodies stream in both directions and are never buffered: `session.export`
  * answers a ZIP with no content length, and a chat turn's response is read
  * while the model is still producing it.
- * @module dsh-relay/proxy/http
+ * @module dsh-edge-connect/proxy/http
  */
 
 import { request as httpRequest } from 'node:http'

@@ -18,7 +18,7 @@ import { loadCertificate, spkiFingerprint, type TlsMaterial } from '../src/tls.t
 const BASE_SANS = ['localhost', '127.0.0.1', '10.0.0.5']
 
 async function freshDir(): Promise<string> {
-  return mkdtemp(join(tmpdir(), 'dsh-relay-tls-'))
+  return mkdtemp(join(tmpdir(), 'dsh-edge-connect-tls-'))
 }
 
 async function firstBoot(dir: string, sans: readonly string[]): Promise<TlsMaterial> {

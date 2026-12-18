@@ -17,7 +17,7 @@
  * 7. the proxy, which rewrites `Host` to loopback and forwards.
  *
  * Reordering any of these is a vulnerability, not a refactor.
- * @module dsh-relay/server
+ * @module dsh-edge-connect/server
  */
 
 import { createServer as createHttpServer } from 'node:http'
@@ -34,13 +34,13 @@ import { forward, type UpstreamTarget } from './proxy/http.ts'
 import { normalizeAddress } from './proxy/rewrite.ts'
 import { serveScopedSettings } from './proxy/scoped-settings.ts'
 import { forwardUpgrade, rejectUpgrade, SocketLedger } from './proxy/ws.ts'
-import { handleRelayRoute, isAuthenticated, RELAY_PREFIX } from './routes.ts'
+import { handleEdgeRoute, isAuthenticated, EDGE_PREFIX } from './routes.ts'
 import type { TlsMaterial } from './tls.ts'
 import { sendHtml, sendJson, sendRedirect } from './wire.ts'
 import { messagePage } from './pages/views.ts'
 
 /** Everything a listener needs to serve one request. */
-export interface RelayRuntime {
+export interface EdgeRuntime {
   readonly auth: Authenticator
   readonly config: Config
   readonly target: UpstreamTarget
@@ -76,14 +76,14 @@ interface ListenerPolicy {
   /** Credential classes this listener accepts. */
   readonly accepts: ReadonlySet<CredentialClass>
   /** Whether the relay's sign-in and pairing routes are served here. */
-  readonly servesRelayRoutes: boolean
+  readonly servesEdgeConnectRoutes: boolean
 }
 
 /** The primary listener: every credential class, every relay route. */
 const PRIMARY_POLICY = (secure: boolean): ListenerPolicy => ({
   secure,
   accepts: new Set<CredentialClass>(['loopback', 'session', 'device', 'device-session', 'address-grant']),
-  servesRelayRoutes: true,
+  servesEdgeConnectRoutes: true,
 })
 
 /**
@@ -100,7 +100,7 @@ const PRIMARY_POLICY = (secure: boolean): ListenerPolicy => ({
 const COMPAT_POLICY: ListenerPolicy = {
   secure: false,
   accepts: new Set<CredentialClass>(['loopback', 'device', 'address-grant']),
-  servesRelayRoutes: false,
+  servesEdgeConnectRoutes: false,
 }
 
 /** Path prefixes a write method may address without being named in config. */
@@ -166,7 +166,7 @@ function plainOriginOf(req: IncomingMessage, plainPort: number | undefined): str
 async function serve(
   req: IncomingMessage,
   res: ServerResponse,
-  runtime: RelayRuntime,
+  runtime: EdgeRuntime,
   policy: ListenerPolicy,
   authorities: readonly string[],
 ): Promise<void> {
@@ -204,7 +204,7 @@ async function serve(
 
   let url: URL
   try {
-    url = new URL(req.url ?? '/', 'http://relay.invalid')
+    url = new URL(req.url ?? '/', 'http://edge-connect.invalid')
   } catch {
     res.writeHead(400, { 'content-type': 'text/plain; charset=utf-8' })
     res.end('bad request')
@@ -213,13 +213,13 @@ async function serve(
 
   const identity = classify(runtime.auth, req, address, local, policy, now)
 
-  if (url.pathname === RELAY_PREFIX || url.pathname.startsWith(`${RELAY_PREFIX}/`)) {
-    if (!policy.servesRelayRoutes && url.pathname !== '/relay/health') {
+  if (url.pathname === EDGE_PREFIX || url.pathname.startsWith(`${EDGE_PREFIX}/`)) {
+    if (!policy.servesEdgeConnectRoutes && url.pathname !== '/edge-connect/health') {
       res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' })
       res.end('not found')
       return
     }
-    await handleRelayRoute(req, res, url, {
+    await handleEdgeRoute(req, res, url, {
       auth: runtime.auth,
       config: runtime.config,
       identity,
@@ -244,8 +244,8 @@ async function serve(
   }
 
   if (!isAuthenticated(identity)) {
-    if (wantsDocument(req) && policy.servesRelayRoutes) {
-      sendRedirect(res, `/relay/login?next=${encodeURIComponent(url.pathname + url.search)}`)
+    if (wantsDocument(req) && policy.servesEdgeConnectRoutes) {
+      sendRedirect(res, `/edge-connect/login?next=${encodeURIComponent(url.pathname + url.search)}`)
       return
     }
     // 403 rather than 401: the mobile client reads 403 as "reached the harness,
@@ -301,7 +301,7 @@ async function serve(
  * @param address - normalized source address.
  * @param now - current epoch millis.
  */
-function touchDevice(runtime: RelayRuntime, deviceId: string, address: string, now: number): void {
+function touchDevice(runtime: EdgeRuntime, deviceId: string, address: string, now: number): void {
   runtime.auth.touch(deviceId, address, now).catch((error: unknown) => {
     runtime.log(`could not record device ${deviceId} as seen: ${String(error)}`)
   })
@@ -375,7 +375,7 @@ function serveUpgrade(
   req: IncomingMessage,
   socket: Duplex,
   head: Buffer,
-  runtime: RelayRuntime,
+  runtime: EdgeRuntime,
   policy: ListenerPolicy,
   authorities: readonly string[],
   ledger: SocketLedger,
@@ -403,7 +403,7 @@ function serveUpgrade(
 }
 
 /** A running listener and the handle that shuts it down. */
-export interface RelayListener {
+export interface EdgeConnectListener {
   /** The port actually bound, resolved when the configured port was zero. */
   readonly port: number
   /** Close the listener and force every connection, upgraded ones included. */
@@ -421,13 +421,13 @@ export interface RelayListener {
  * @returns the running listener.
  */
 export async function startListener(options: {
-  readonly runtime: RelayRuntime
+  readonly runtime: EdgeRuntime
   readonly bind: string
   readonly port: number
   readonly tls?: TlsMaterial | undefined
   readonly compat?: boolean
   readonly authorities: readonly string[]
-}): Promise<RelayListener> {
+}): Promise<EdgeConnectListener> {
   const policy = options.compat === true ? COMPAT_POLICY : PRIMARY_POLICY(options.tls !== undefined)
   const ledger = new SocketLedger()
   // A revoked credential's next request is refused on its own, but a live

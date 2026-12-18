@@ -65,11 +65,11 @@ describe('the settings-card contract', () => {
     // The namespace is the loader entry id, which the bundle patch declares as
     // `relay`. The browser half keys its card on the same string, so a rename
     // on either side silently detaches the card.
-    expect(name).toBe('relay')
+    expect(name).toBe('edge-connect')
   })
 
   it('marks every form field volatile, or the page is never generated', () => {
-    const resolved = Config({ stateDir: '/tmp/relay-contract' }) as unknown as Record<string, unknown>
+    const resolved = Config({ stateDir: '/tmp/edge-connect-contract' }) as unknown as Record<string, unknown>
     // Volatility is observed rather than introspected: a volatile field
     // resolves to a handle, and a non-volatile one to a plain value. Asserting
     // on that is exact, where walking schemastery's serialized JSON is a guess
@@ -85,11 +85,11 @@ describe('the settings-card contract', () => {
     // The deliberate exception: `stateDir` is derived by the bundle patch and
     // kept off the form, so it must stay a plain value.
     expect(typeof (resolved.stateDir as { get?: unknown })?.get).toBe('undefined')
-    expect(resolved.stateDir).toBe('/tmp/relay-contract')
+    expect(resolved.stateDir).toBe('/tmp/edge-connect-contract')
   })
 
   it('resolves every volatile field to a live handle, which plainConfig unwraps', () => {
-    const resolved = Config({ stateDir: '/tmp/relay-contract' }) as unknown as Record<string, unknown>
+    const resolved = Config({ stateDir: '/tmp/edge-connect-contract' }) as unknown as Record<string, unknown>
     // A handle has `get`; a plain value does not. This is what makes a settings
     // edit visible to a running relay instead of frozen at process start.
     for (const field of FORM_FIELDS) {
@@ -104,7 +104,7 @@ describe('the settings-card contract', () => {
     }
 
     const plain = plainConfig(resolved as Parameters<typeof plainConfig>[0])
-    expect(plain.stateDir).toBe('/tmp/relay-contract')
+    expect(plain.stateDir).toBe('/tmp/edge-connect-contract')
     expect(plain.port).toBe(3443)
     expect(plain.tls).toBe('self-signed')
     expect(plain.privilegedMethods).toBe('allow-authenticated')

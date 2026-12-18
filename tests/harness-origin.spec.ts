@@ -1,5 +1,5 @@
 /**
- * What happens to a `/relay` request that arrives on the harness's own web
+ * What happens to a `/edge-connect` request that arrives on the harness's own web
  * server.
  *
  * This is the decision that broke the desktop app once: every path redirected
@@ -23,7 +23,7 @@ function request(init: {
 } = {}): IncomingMessage {
   return {
     method: init.method ?? 'GET',
-    url: init.url ?? '/relay/devices',
+    url: init.url ?? '/edge-connect/devices',
     headers: {
       host: init.host ?? '127.0.0.1:63109',
       ...init.accept === undefined ? {} : { accept: init.accept },
@@ -39,22 +39,22 @@ describe('a document navigation is served, never redirected', () => {
   })
 
   it('serves even the health path when a browser asked for a page', () => {
-    expect(harnessOriginAction(request({ url: '/relay/health', accept: 'text/html' }), true)).toBe('serve')
+    expect(harnessOriginAction(request({ url: '/edge-connect/health', accept: 'text/html' }), true)).toBe('serve')
   })
 })
 
 describe('the mobile discovery probe still redirects', () => {
-  it('answers /relay/health to an API client with a redirect', () => {
-    expect(harnessOriginAction(request({ url: '/relay/health', accept: '*/*' }), true)).toBe('redirect')
-    expect(harnessOriginAction(request({ url: '/relay/health' }), true)).toBe('redirect')
+  it('answers /edge-connect/health to an API client with a redirect', () => {
+    expect(harnessOriginAction(request({ url: '/edge-connect/health', accept: '*/*' }), true)).toBe('redirect')
+    expect(harnessOriginAction(request({ url: '/edge-connect/health' }), true)).toBe('redirect')
   })
 
   it('does not redirect any other API path', () => {
-    expect(harnessOriginAction(request({ url: '/relay/devices', accept: 'application/json' }), true)).toBe('serve')
+    expect(harnessOriginAction(request({ url: '/edge-connect/devices', accept: 'application/json' }), true)).toBe('serve')
   })
 
   it('serves a form post, which a redirect would rewrite into a GET', () => {
-    expect(harnessOriginAction(request({ method: 'POST', url: '/relay/pair', accept: 'text/html' }), true)).toBe('serve')
+    expect(harnessOriginAction(request({ method: 'POST', url: '/edge-connect/pair', accept: 'text/html' }), true)).toBe('serve')
   })
 })
 

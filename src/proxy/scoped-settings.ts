@@ -20,7 +20,7 @@
  * Both are unary calls on `POST /api/<namespace>/<method>`; the harness refuses
  * to open a unary method over its WebSocket stream carrier, so this path is the
  * only one they can take.
- * @module dsh-relay/proxy/scoped-settings
+ * @module dsh-edge-connect/proxy/scoped-settings
  */
 
 import { request as httpRequest } from 'node:http'

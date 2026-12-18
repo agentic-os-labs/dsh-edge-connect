@@ -6,7 +6,7 @@
  * as endorsement, and to name themselves with the `DSH` abbreviation rather
  * than the full trademark — so these pages carry a relay glyph and the words
  * "DSH RELAY", never the official wordmark.
- * @module dsh-relay/pages/layout
+ * @module dsh-edge-connect/pages/layout
  */
 
 import { THEME_BOOT_JS, THEME_CSS } from './theme.ts'

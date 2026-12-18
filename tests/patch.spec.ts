@@ -51,7 +51,7 @@ describe('cordis.patch.yml', () => {
 
   it('inserts exactly the one row this bundle owns and overrides nothing', () => {
     const inserts = parsed.flatMap(entry => ('insert' in entry ? entry.insert : []))
-    expect(inserts.map(row => row.id)).toEqual(['relay'])
+    expect(inserts.map(row => row.id)).toEqual(['edge-connect'])
     // An entry outside an `insert` would be overriding somebody else's row.
     expect(parsed.every(entry => 'insert' in entry)).toBe(true)
   })
@@ -65,10 +65,10 @@ describe('cordis.patch.yml', () => {
   it('reads every overridable value through a js expression', () => {
     const relay = parsed
       .flatMap(entry => ('insert' in entry ? entry.insert : []))
-      .find(row => row.id === 'relay')
+      .find(row => row.id === 'edge-connect')
     if (relay === undefined) throw new Error('the patch no longer inserts a relay row')
     // `disabled` is the one that bit: `!!js !ctx...` is two tags, not a negation.
-    expect((relay.disabled as JsExpression).source).toBe("process.env.DSH_RELAY_DISABLE === '1'")
+    expect((relay.disabled as JsExpression).source).toBe("process.env.DSH_EDGE_CONNECT_DISABLE === '1'")
     for (const key of ['bind', 'port', 'stateDir', 'tls']) {
       const value = relay.config?.[key] as JsExpression
       expect(value.source, key).toMatch(/\S/)

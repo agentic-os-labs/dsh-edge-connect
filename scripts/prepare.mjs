@@ -23,7 +23,7 @@ const clientBundle = new URL('../lib/client.js', import.meta.url)
 const manifestPath = fileURLToPath(new URL('../package.json', import.meta.url))
 
 if (existsSync(new URL('../lib/index.js', import.meta.url)) && existsSync(clientBundle)) {
-  console.log('dsh-relay: lib/ already built, skipping prepare')
+  console.log('dsh-edge-connect: lib/ already built, skipping prepare')
   process.exit(0)
 }
 
@@ -31,7 +31,7 @@ const built = spawnSync('tsdown', [], {
   cwd: root,
   stdio: 'inherit',
   shell: true,
-  env: { ...process.env, DSH_RELAY_FROM_SOURCE: '1' },
+  env: { ...process.env, DSH_EDGE_CONNECT_FROM_SOURCE: '1' },
 })
 
 if (existsSync(clientBundle)) process.exit(built.status ?? 0)
@@ -45,12 +45,12 @@ try {
     delete manifest.exports?.['./client']
     writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`)
     console.warn(
-      'dsh-relay: the browser half did not build, so the settings card is disabled for this install. '
-      + 'The relay itself is unaffected; its pages are at /relay/devices.',
+      'dsh-edge-connect: the browser half did not build, so the settings card is disabled for this install. '
+      + 'The relay itself is unaffected; its pages are at /edge-connect/devices.',
     )
   }
 } catch (error) {
-  console.warn(`dsh-relay: could not withdraw the client declaration: ${String(error)}`)
+  console.warn(`dsh-edge-connect: could not withdraw the client declaration: ${String(error)}`)
 }
 
 // The node half is what matters; a failed client build is not fatal.

@@ -10,7 +10,7 @@ import { followSettings } from '../src/settings-section.ts'
 
 /** A resolved schema instance, as the loader hands `apply` one. */
 function resolved(): ConfigSchema {
-  return Config({ stateDir: '/tmp/dsh-relay-plugin-spec' }) as unknown as ConfigSchema
+  return Config({ stateDir: '/tmp/dsh-edge-connect-plugin-spec' }) as unknown as ConfigSchema
 }
 
 /** Just enough context for `apply` to reach its refusal, which precedes every effect. */

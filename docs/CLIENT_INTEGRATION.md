@@ -1,6 +1,6 @@
 # Client integration
 
-This is what a native app needs to do to sign in to `dsh-relay`. It was written for the [DSH Mobile](https://github.com/sorsama/deepseek-harness-mobile) Kotlin app, but nothing here is specific to Android.
+This is what a native app needs to do to sign in to `dsh-edge-connect`. It was written for the [DSH Mobile](https://github.com/sorsama/deepseek-harness-mobile) Kotlin app, but nothing here is specific to Android.
 
 An app that follows this document doesn't need any compatibility mode. It holds a real credential, so it can use HTTPS, connect from any address, and reach the full API.
 
@@ -21,7 +21,7 @@ The QR code holds a single UTF-8 JSON object. Check `kind` before doing anything
 ```json
 {
   "v": 1,
-  "kind": "dsh-relay-pair",
+  "kind": "dsh-edge-connect-pair",
   "url": "https://192.168.1.5:3443",
   "urls": ["https://192.168.1.5:3443", "https://10.0.0.4:3443"],
   "plainUrl": "http://192.168.1.5:3444",
@@ -34,7 +34,7 @@ The QR code holds a single UTF-8 JSON object. Check `kind` before doing anything
 | Field | Present | Meaning |
 |---|---|---|
 | `v` | Always `1` | Payload version. Refuse anything higher. |
-| `kind` | Always | Must equal `dsh-relay-pair`. |
+| `kind` | Always | Must equal `dsh-edge-connect-pair`. |
 | `url` | Always | Origin of the main listener, including the scheme. Always the one to try first, and always reachable from the network the operator chose — never loopback. |
 | `urls` | Sometimes | Every origin that serves this same relay, `url` first. A client may fail over to the next entry when `url` does not answer; a client that ignores it still works. Added in 0.3.3; `v` stays `1`. |
 | `plainUrl` | Sometimes | Origin of the plain HTTP compatibility listener, if one is running. An app that follows this document should ignore it and use `url`. |
@@ -47,7 +47,7 @@ The passcode flow uses the same information without the QR code. The user reads 
 ## Claiming a code
 
 ```
-POST {url}/relay/pair
+POST {url}/edge-connect/pair
 Content-Type: application/json
 
 { "code": "48213977", "name": "Pixel 8" }
@@ -118,7 +118,7 @@ From relay 0.5.0. A WebView can't attach `Authorization: Bearer` to the requests
 ### 1. Ask for a code
 
 ```
-POST /relay/session/open
+POST /edge-connect/session/open
 Authorization: Bearer <token>
 Content-Type: application/json
 
@@ -132,8 +132,8 @@ The answer:
 ```json
 {
   "code": "<32 base64url characters>",
-  "path": "/relay/session/enter?code=<code>",
-  "url": "https://192.168.1.122:3443/relay/session/enter?code=<code>",
+  "path": "/edge-connect/session/enter?code=<code>",
+  "url": "https://192.168.1.122:3443/edge-connect/session/enter?code=<code>",
   "expiresAt": 1763891234567
 }
 ```
@@ -154,7 +154,7 @@ Load `url` (or `path` against the relay's origin) as a top-level navigation the 
 ```
 HTTP/1.1 303 See Other
 Location: /
-Set-Cookie: dsh_relay_device=<value>; Path=/; HttpOnly; SameSite=Strict; Max-Age=<seconds>; Secure
+Set-Cookie: dsh_edge_connect_device=<value>; Path=/; HttpOnly; SameSite=Strict; Max-Age=<seconds>; Secure
 Referrer-Policy: no-referrer
 ```
 
@@ -169,7 +169,7 @@ A code that was already used, has expired, was never issued, or whose device was
 ### 3. Keep it working
 
 - **Lifetime.** The cookie lasts as long as a sign-in (`sessionTtlMs`, 12 hours by default) and never past the device token's own expiry. `Max-Age` says exactly how long. There's no refresh: ask for a new code whenever the app creates the WebView, which is cheap.
-- **When it ends.** An expired or revoked cookie makes the next page load redirect to `/relay/login?next=…`, and the next API call or upgrade get a 403. Watch for a navigation to `/relay/login` (`shouldOverrideUrlLoading`) and run the handoff again instead of showing that page. If the app's own token also gets a 403, the device was unpaired: ask to pair again.
+- **When it ends.** An expired or revoked cookie makes the next page load redirect to `/edge-connect/login?next=…`, and the next API call or upgrade get a 403. Watch for a navigation to `/edge-connect/login` (`shouldOverrideUrlLoading`) and run the handoff again instead of showing that page. If the app's own token also gets a 403, the device was unpaired: ask to pair again.
 - **Revocation.** Unpairing the device ends the cookie on its next request and closes the WebView's WebSockets at once.
 - **Scope.** The cookie is the device, nothing more: the same harness access as the token, with `privilegedMethods` applied the same way. The relay's own pairing, device, computer, and sign-out pages refuse it. The plain compatibility listener refuses it too, so the WebView must use the TLS origin.
 - **Expected 403s under `loopback-only`.** The harness's own web client asks for `credentials/describe` while it boots, and the relay refuses that for every remote client under `loopback-only`. The page still loads and connects; only the features that read credentials go without. Don't treat those 403s as "pair again": only a 403 on the app's own bearer calls means that.
@@ -177,11 +177,11 @@ A code that was already used, has expired, was never issued, or whose device was
 
 ### Hiding the Relay link
 
-The relay adds a small **Relay** link to the bottom-right corner of the harness UI. An embedding page hides it by marking its `<html>` element with `data-dsh-relay-badge="off"`. Do it from a document-start script (`WebViewCompat.addDocumentStartJavaScript`) so the link never paints:
+The relay adds a small **Relay** link to the bottom-right corner of the harness UI. An embedding page hides it by marking its `<html>` element with `data-dsh-edge-connect-badge="off"`. Do it from a document-start script (`WebViewCompat.addDocumentStartJavaScript`) so the link never paints:
 
 ```js
 (function () {
-  function mark() { document.documentElement.setAttribute('data-dsh-relay-badge', 'off') }
+  function mark() { document.documentElement.setAttribute('data-dsh-edge-connect-badge', 'off') }
   if (document.documentElement) { mark(); return }
   // Some document-start hooks run before the parser has made <html>.
   new MutationObserver(function (_, observer) {
@@ -239,7 +239,7 @@ When `mdns` is on, the relay advertises `_dsh._tcp` over mDNS with these TXT rec
 | Key | Value |
 |---|---|
 | `v` | `1` |
-| `relay` | `dsh-relay` |
+| `relay` | `dsh-edge-connect` |
 | `tls` | `self-signed`, `files`, or `off` |
 | `plain` | Port of the compatibility listener, when it's running |
 | `pin` | Base64 SPKI fingerprint, when the listener uses TLS |
@@ -252,10 +252,10 @@ The advertised port is the main listener's. An app that browses for this service
 - [ ] `Authorization: Bearer` on every RPC call and both upgrades
 - [ ] QR scanner that checks `kind` and `v`
 - [ ] Passcode entry as the fallback
-- [ ] `POST /relay/pair` claim, with the token stored encrypted
+- [ ] `POST /edge-connect/pair` claim, with the token stored encrypted
 - [ ] SPKI pinning when `fingerprint` is present
 - [ ] 403 shown as "pair again", not as a connection failure
 - [ ] mDNS browse for `_dsh._tcp`, with a subnet scan as the fallback
-- [ ] For a WebView: a fresh `POST /relay/session/open` code each time it's created, loaded with `loadUrl`
-- [ ] For a WebView: a navigation to `/relay/login` caught and answered with a new handoff
-- [ ] For a WebView: `data-dsh-relay-badge="off"` set at document start, navigation kept to the relay's origin
+- [ ] For a WebView: a fresh `POST /edge-connect/session/open` code each time it's created, loaded with `loadUrl`
+- [ ] For a WebView: a navigation to `/edge-connect/login` caught and answered with a new handoff
+- [ ] For a WebView: `data-dsh-edge-connect-badge="off"` set at document start, navigation kept to the relay's origin

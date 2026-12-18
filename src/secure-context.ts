@@ -27,7 +27,7 @@
  * unsupported topology the relay can decline to have.
  *
  * The shim is a head script rather than a rewrite of the proxied bundle:
- * `ctx.webServer.tapIndex` already carries the **Relay** link, an inline
+ * `ctx.webServer.tapIndex` already carries the **EdgeConnect** link, an inline
  * classic script runs before the deferred module the index loads, and one
  * definition on `crypto` covers all three call sites at once. Nothing in the
  * response path is buffered — `proxy/http.ts` streams bodies and must keep
@@ -37,11 +37,11 @@
  * the harness's own loopback port parse it and return. Against 0.1.2 it still
  * defines `randomUUID` on a plain-HTTP page, where nothing calls it any more:
  * harmless, and the price of one build serving both releases.
- * @module dsh-relay/secure-context
+ * @module dsh-edge-connect/secure-context
  */
 
 /** Element id, also the guard against a double injection. */
-const ELEMENT_ID = 'dsh-relay-secure-context'
+const ELEMENT_ID = 'dsh-edge-connect-secure-context'
 
 /**
  * The shim, as it is served.

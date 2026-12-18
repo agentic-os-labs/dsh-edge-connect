@@ -12,7 +12,7 @@
  * `server.closeAllConnections()` does not include upgraded sockets, so without
  * the ledger a plugin unload would hang on a live downlink — the harness's own
  * web server works around the same gap.
- * @module dsh-relay/proxy/ws
+ * @module dsh-edge-connect/proxy/ws
  */
 
 import { request as httpRequest } from 'node:http'

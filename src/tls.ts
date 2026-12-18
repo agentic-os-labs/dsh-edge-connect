@@ -14,7 +14,7 @@
  *   RPC calls and its two WebSocket downlinks, so this is the only posture it
  *   can reach — hence the separate plain-HTTP compatibility listener rather
  *   than making the whole relay give up TLS for one client.
- * @module dsh-relay/tls
+ * @module dsh-edge-connect/tls
  */
 
 import { X509Certificate, createHash, createPrivateKey, createPublicKey, randomBytes } from 'node:crypto'
@@ -118,7 +118,7 @@ async function generate(dir: string, sans: readonly string[], existingKey?: stri
       publicKey: publicKey.export({ type: 'spki', format: 'pem' }),
     }
   }
-  const pems = await selfsigned.generate([{ name: 'commonName', value: 'dsh-relay' }], options)
+  const pems = await selfsigned.generate([{ name: 'commonName', value: 'dsh-edge-connect' }], options)
   await mkdir(dir, { recursive: true, mode: 0o700 })
   await writeSecret(join(dir, CERT_FILE), pems.cert)
   await writeSecret(join(dir, KEY_FILE), pems.private)

@@ -12,7 +12,7 @@
  * Only the tokens these pages actually use are reproduced. The upstream sheets
  * are the authority for everything else; nothing here should grow into a
  * second design system.
- * @module dsh-relay/pages/theme
+ * @module dsh-edge-connect/pages/theme
  */
 
 /** Token definitions, the reset, and the component rules these pages need. */

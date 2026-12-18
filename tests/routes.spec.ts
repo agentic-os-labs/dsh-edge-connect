@@ -2,11 +2,11 @@
  * First-run setup, driven through a real listener.
  *
  * The bug this file exists for: loopback is classified as the operator and let
- * through without signing in, so `/relay/login` redirected a local browser
+ * through without signing in, so `/edge-connect/login` redirected a local browser
  * straight into the harness — past the only form that could set a password.
- * The relay printed "open /relay/login to set one" and that page bounced you.
+ * The relay printed "open /edge-connect/login to set one" and that page bounced you.
  * Nothing caught it, because every earlier live check either used curl against
- * `/relay/health` or set the password by POSTing the form directly.
+ * `/edge-connect/health` or set the password by POSTing the form directly.
  */
 import { createServer, type Server } from 'node:http'
 import { createContext, runInContext } from 'node:vm'
@@ -15,18 +15,18 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { Authenticator } from '../src/auth/index.ts'
-import { injectRelayLink } from '../src/badge.ts'
+import { injectEdgeConnectLink } from '../src/badge.ts'
 import { Config, plainConfig } from '../src/config.ts'
-import { startListener, type RelayListener, type RelayRuntime } from '../src/server.ts'
+import { startListener, type EdgeConnectListener, type EdgeRuntime } from '../src/server.ts'
 import { injectSecureContextShim } from '../src/secure-context.ts'
-import { RelayStore } from '../src/state.ts'
+import { EdgeConnectStore } from '../src/state.ts'
 import { pairingOrigins } from '../src/origins.ts'
 
 let upstream: Server
-let relay: RelayListener
-let store: RelayStore
+let relay: EdgeConnectListener
+let store: EdgeConnectStore
 let auth: Authenticator
-let runtime: RelayRuntime
+let runtime: EdgeRuntime
 let dir: string
 let base: string
 
@@ -47,9 +47,9 @@ async function post(path: string, fields: Record<string, string>): Promise<{ sta
   return { status: response.status, location: response.headers.get('location'), body: await response.text() }
 }
 
-/** One JSON claim against `/relay/pair`, as a native client sends it. */
+/** One JSON claim against `/edge-connect/pair`, as a native client sends it. */
 async function claim(code: string): Promise<{ status: number, retryAfter: string | null, body: string }> {
-  const response = await fetch(`${base}/relay/pair`, {
+  const response = await fetch(`${base}/edge-connect/pair`, {
     method: 'POST',
     redirect: 'manual',
     headers: { 'content-type': 'application/json' },
@@ -63,8 +63,8 @@ async function claim(code: string): Promise<{ status: number, retryAfter: string
 }
 
 beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'dsh-relay-routes-'))
-  store = await RelayStore.open(dir)
+  dir = await mkdtemp(join(tmpdir(), 'dsh-edge-connect-routes-'))
+  store = await EdgeConnectStore.open(dir)
   upstream = createServer((_req, res) => { res.writeHead(200); res.end('harness') })
   await new Promise<void>((resolve) => { upstream.listen(0, '127.0.0.1', () => { resolve() }) })
   const upstreamAddress = upstream.address()
@@ -93,32 +93,32 @@ afterEach(async () => {
 
 describe('first-run setup from the machine running the harness', () => {
   it('sends the sign-in page to the setup page while no password exists', async () => {
-    const answer = await get('/relay/login')
+    const answer = await get('/edge-connect/login')
     expect(answer.status).toBe(303)
-    expect(answer.location).toBe('/relay/password')
+    expect(answer.location).toBe('/edge-connect/password')
   })
 
   it('serves a setup form that actually sets a password', async () => {
-    const form = await get('/relay/password')
+    const form = await get('/edge-connect/password')
     expect(form.status).toBe(200)
     expect(form.body).toContain('Set a password')
     expect(form.body).toContain('href="/"')
     expect(auth.hasPassword).toBe(false)
 
-    const submitted = await post('/relay/password', { password: 'a-long-test-password', confirm: 'a-long-test-password' })
+    const submitted = await post('/edge-connect/password', { password: 'a-long-test-password', confirm: 'a-long-test-password' })
     expect(submitted.status).toBe(303)
     expect(auth.hasPassword).toBe(true)
   })
 
   it('refuses a short password and says why, without losing the form', async () => {
-    const answer = await post('/relay/password', { password: 'short', confirm: 'short' })
+    const answer = await post('/edge-connect/password', { password: 'short', confirm: 'short' })
     expect(answer.status).toBe(400)
     expect(answer.body).toContain('at least 10 characters')
     expect(auth.hasPassword).toBe(false)
   })
 
   it('refuses a mismatched confirmation', async () => {
-    const answer = await post('/relay/password', { password: 'a-long-test-password', confirm: 'something-else' })
+    const answer = await post('/edge-connect/password', { password: 'a-long-test-password', confirm: 'something-else' })
     expect(answer.status).toBe(400)
     expect(answer.body).toContain('do not match')
     expect(auth.hasPassword).toBe(false)
@@ -126,7 +126,7 @@ describe('first-run setup from the machine running the harness', () => {
 
   it('offers to replace the password once one is set', async () => {
     await auth.setPassword('a-long-test-password')
-    const form = await get('/relay/password')
+    const form = await get('/edge-connect/password')
     expect(form.status).toBe(200)
     expect(form.body).toContain('Change the password')
     expect(form.body).toContain('href="/"')
@@ -160,7 +160,7 @@ describe('the operator is not asked to sign in', () => {
 
   it('redirects the sign-in page onward once a password exists', async () => {
     await auth.setPassword('a-long-test-password')
-    const answer = await get('/relay/login?next=/workspace')
+    const answer = await get('/edge-connect/login?next=/workspace')
     expect(answer.status).toBe(303)
     expect(answer.location).toBe('/workspace')
   }, 20_000)
@@ -168,15 +168,15 @@ describe('the operator is not asked to sign in', () => {
 
 describe('the devices page', () => {
   it('reports that no password is set, and links to the page that sets one', async () => {
-    const answer = await get('/relay/devices')
+    const answer = await get('/edge-connect/devices')
     expect(answer.status).toBe(200)
     expect(answer.body).toContain('not set')
-    expect(answer.body).toContain('/relay/password')
+    expect(answer.body).toContain('/edge-connect/password')
   })
 
   it('reports a password once it exists', async () => {
     await auth.setPassword('a-long-test-password')
-    const answer = await get('/relay/devices')
+    const answer = await get('/edge-connect/devices')
     expect(answer.body).toContain('Change the password')
   }, 20_000)
 })
@@ -204,7 +204,7 @@ describe('two rows for one phone can be told apart', () => {
     await enrol('aaaaaaaa1111', older, older)
     await enrol('bbbbbbbb2222', now)
 
-    const answer = await get('/relay/devices')
+    const answer = await get('/edge-connect/devices')
     expect(answer.status).toBe(200)
     expect(answer.body).toContain('paired 2 h ago')
     expect(answer.body).toContain('paired just now')
@@ -217,7 +217,7 @@ describe('two rows for one phone can be told apart', () => {
     await enrol('aaaaaaaa1111', now, now)
     await enrol('bbbbbbbb2222', now, now)
 
-    const answer = await get('/relay/devices')
+    const answer = await get('/edge-connect/devices')
     expect(answer.body.match(/samsung SM-S731B/g)).toHaveLength(2)
     expect(answer.body).toContain('>1111<')
     expect(answer.body).toContain('>2222<')
@@ -226,26 +226,26 @@ describe('two rows for one phone can be told apart', () => {
 
 describe('the link into the harness UI', () => {
   it('injects one anchor before the closing body tag', () => {
-    const injected = injectRelayLink('<!doctype html><html><body><div id="root"></div></body></html>')
-    expect(injected).toContain('href="/relay/devices"')
-    expect(injected.indexOf('dsh-relay-link')).toBeLessThan(injected.indexOf('</body>'))
+    const injected = injectEdgeConnectLink('<!doctype html><html><body><div id="root"></div></body></html>')
+    expect(injected).toContain('href="/edge-connect/devices"')
+    expect(injected.indexOf('dsh-edge-connect-link')).toBeLessThan(injected.indexOf('</body>'))
   })
 
   it('is idempotent — the tap runs on every index response, including SPA fallbacks', () => {
-    const once = injectRelayLink('<body></body>')
-    expect(injectRelayLink(once)).toBe(once)
+    const once = injectEdgeConnectLink('<body></body>')
+    expect(injectEdgeConnectLink(once)).toBe(once)
   })
 
   it('leaves a document with no body element alone rather than throwing', () => {
-    expect(injectRelayLink('not html at all')).toBe('not html at all')
+    expect(injectEdgeConnectLink('not html at all')).toBe('not html at all')
   })
 
   it('styles itself from the harness theme tokens, with a fallback for first paint', () => {
-    expect(injectRelayLink('<body></body>')).toContain('var(--dsw-alias-bg-layer-2, #fff)')
+    expect(injectEdgeConnectLink('<body></body>')).toContain('var(--dsw-alias-bg-layer-2, #fff)')
   })
 
   it('needs no script — the relative href is answered by the redirect route', () => {
-    expect(injectRelayLink('<body></body>')).not.toContain('<script')
+    expect(injectEdgeConnectLink('<body></body>')).not.toContain('<script')
   })
 })
 
@@ -274,7 +274,7 @@ describe('minting ids on a page the browser does not call secure', () => {
    * @returns that same object, after the script has had its way with it.
    */
   function run(crypto: unknown): { randomUUID?: () => string } {
-    const script = /<script id="dsh-relay-secure-context">([\s\S]*?)<\/script>/.exec(
+    const script = /<script id="dsh-edge-connect-secure-context">([\s\S]*?)<\/script>/.exec(
       injectSecureContextShim(index),
     )?.[1]
     expect(script).toBeDefined()
@@ -284,10 +284,10 @@ describe('minting ids on a page the browser does not call secure', () => {
 
   it('injects one classic script after the opening head tag', () => {
     const injected = injectSecureContextShim(index)
-    expect(injected).toContain('<script id="dsh-relay-secure-context">')
+    expect(injected).toContain('<script id="dsh-edge-connect-secure-context">')
     // Ahead of the deferred module, which is the only ordering that matters:
     // the module runs after parsing, this runs during it.
-    expect(injected.indexOf('dsh-relay-secure-context')).toBeLessThan(injected.indexOf('/assets/index.js'))
+    expect(injected.indexOf('dsh-edge-connect-secure-context')).toBeLessThan(injected.indexOf('/assets/index.js'))
   })
 
   it('is idempotent — the tap runs on every index response, including SPA fallbacks', () => {
@@ -296,7 +296,7 @@ describe('minting ids on a page the browser does not call secure', () => {
   })
 
   it('falls back to the body element when a document carries no head', () => {
-    expect(injectSecureContextShim('<body></body>')).toContain('dsh-relay-secure-context')
+    expect(injectSecureContextShim('<body></body>')).toContain('dsh-edge-connect-secure-context')
   })
 
   it('leaves a document with neither element alone, rather than pushing the doctype into quirks mode', () => {
@@ -348,11 +348,11 @@ describe('a reverse proxy on loopback is not the operator', () => {
     await auth.setPassword('a-long-test-password')
     const response = await fetch(`${base}/`, { headers: { ...proxied, accept: 'text/html' }, redirect: 'manual' })
     expect(response.status).toBe(303)
-    expect(response.headers.get('location')).toBe('/relay/login?next=%2F')
+    expect(response.headers.get('location')).toBe('/edge-connect/login?next=%2F')
   }, 20_000)
 
   it('keeps first-run password setup away from the proxy', async () => {
-    const response = await fetch(`${base}/relay/password`, { headers: proxied, redirect: 'manual' })
+    const response = await fetch(`${base}/edge-connect/password`, { headers: proxied, redirect: 'manual' })
     expect(response.status).toBe(403)
     expect(auth.hasPassword).toBe(false)
   })
@@ -401,12 +401,12 @@ describe('a locked-out caller is told to wait, not that the code was wrong', () 
   })
 
   it('answers a sign-in lockout with a Retry-After, as the client contract promises', async () => {
-    await post('/relay/password', { password: 'a-long-test-password', confirm: 'a-long-test-password' })
+    await post('/edge-connect/password', { password: 'a-long-test-password', confirm: 'a-long-test-password' })
     for (let attempt = 0; attempt < 5; attempt += 1) {
-      await post('/relay/login', { password: 'wrong-password-here' })
+      await post('/edge-connect/login', { password: 'wrong-password-here' })
     }
 
-    const response = await fetch(`${base}/relay/login`, {
+    const response = await fetch(`${base}/edge-connect/login`, {
       method: 'POST',
       redirect: 'manual',
       headers: { 'content-type': 'application/x-www-form-urlencoded' },
@@ -427,26 +427,26 @@ describe('the pairing QR names an address a phone can reach', () => {
   }, 'https', 3443)
 
   it('falls back to loopback with a warning when the machine has no network address', async () => {
-    const answer = await get('/relay/pair')
+    const answer = await get('/edge-connect/pair')
     expect(answer.status).toBe(200)
     // This listener is plaintext, so the fallback origin is its own http one.
-    expect(answer.body).toContain(`${base}/relay/pair`)
+    expect(answer.body).toContain(`${base}/edge-connect/pair`)
     expect(answer.body).toContain('No network address was found')
   })
 
   it('uses the first network origin instead of loopback', async () => {
     runtime.pairingAddresses = () => LAN_AND_VPN
-    const answer = await get('/relay/pair')
+    const answer = await get('/edge-connect/pair')
     expect(answer.status).toBe(200)
     // The instructions and the QR both name the reachable origin, not 127.0.0.1.
-    expect(answer.body).toContain('https://192.168.1.122:3443/relay/pair')
+    expect(answer.body).toContain('https://192.168.1.122:3443/edge-connect/pair')
     expect(answer.body).not.toContain('https://127.0.0.1:')
     expect(answer.body).toContain('Address your device can reach')
   })
 
   it('labels each option with its adapter and numeric address', async () => {
     runtime.pairingAddresses = () => LAN_AND_VPN
-    const answer = await get('/relay/pair')
+    const answer = await get('/edge-connect/pair')
     expect(answer.status).toBe(200)
     // The option text is readable; the value stays the full origin the QR needs.
     expect(answer.body).toContain('>Ethernet — 192.168.1.122</option>')
@@ -462,9 +462,9 @@ describe('the pairing QR names an address a phone can reach', () => {
     let addresses = pairingOrigins({ Ethernet: [{ address: '192.168.1.122', family: 'IPv4' }] }, 'https', 3443)
     runtime.pairingAddresses = () => addresses
 
-    const before = await get('/relay/pair')
+    const before = await get('/edge-connect/pair')
     // One candidate: no picker, but the QR and the instructions name it.
-    expect(before.body).toContain('https://192.168.1.122:3443/relay/pair')
+    expect(before.body).toContain('https://192.168.1.122:3443/edge-connect/pair')
     expect(before.body).not.toContain('100.121.55.94')
 
     addresses = pairingOrigins({
@@ -475,21 +475,21 @@ describe('the pairing QR names an address a phone can reach', () => {
       ],
     }, 'https', 3443)
 
-    const after = await get('/relay/pair')
+    const after = await get('/edge-connect/pair')
     expect(after.body).toContain('>Tailscale — 100.121.55.94</option>')
     expect(after.body).toContain('>Tailscale — fd7a:115c:a1e0::fc01:3761</option>')
   })
 
   it('lets the operator pick another interface', async () => {
     runtime.pairingAddresses = () => LAN_AND_VPN
-    const answer = await get(`/relay/pair?origin=${encodeURIComponent('https://100.121.55.94:3443')}`)
+    const answer = await get(`/edge-connect/pair?origin=${encodeURIComponent('https://100.121.55.94:3443')}`)
     expect(answer.status).toBe(200)
-    expect(answer.body).toContain('https://100.121.55.94:3443/relay/pair')
+    expect(answer.body).toContain('https://100.121.55.94:3443/edge-connect/pair')
   })
 
   it('ignores an origin that is not one of this machine\'s addresses', async () => {
     runtime.pairingAddresses = () => LAN_AND_VPN
-    const answer = await get(`/relay/pair?origin=${encodeURIComponent('https://attacker.example:3443')}`)
+    const answer = await get(`/edge-connect/pair?origin=${encodeURIComponent('https://attacker.example:3443')}`)
     expect(answer.status).toBe(200)
     expect(answer.body).not.toContain('attacker.example')
   })

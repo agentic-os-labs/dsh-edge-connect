@@ -195,6 +195,6 @@ describe('the QR payload', () => {
   it('stays version 1 for clients that do not know `urls`', () => {
     const payload = pairingPayload({ url: 'https://a:3443', urls: ['https://b:3443'], code })
     expect(payload.v).toBe(1)
-    expect(payload.kind).toBe('dsh-relay-pair')
+    expect(payload.kind).toBe('dsh-edge-connect-pair')
   })
 })

@@ -6,7 +6,7 @@
  * prefers that service so a custom home is honoured identically, and mirrors
  * the same precedence when the service is absent (unit tests, a composition
  * that never mounted app-boot).
- * @module dsh-relay/paths
+ * @module dsh-edge-connect/paths
  */
 
 import { homedir } from 'node:os'
@@ -20,7 +20,7 @@ const DEFAULT_HOME_DIR = '.dsh'
 const HOME_ENV = 'DSH_HOME'
 
 /** Subdirectory of the harness home this plugin owns outright. */
-const RELAY_DIR = 'relay'
+const EDGE_DIR = 'edge-connect'
 
 /** Root service shape provided by app-boot; absent outside a booted harness. */
 type DshHomePath = (...segments: string[]) => string
@@ -42,15 +42,15 @@ function expandHomePath(path: string): string {
  * @param configured - explicit override from plugin config; empty means unset.
  * @returns the absolute directory path, not yet created on disk.
  */
-export function relayStateDir(ctx: Context, configured?: string): string {
+export function edgeStateDir(ctx: Context, configured?: string): string {
   if (configured !== undefined && configured.trim().length > 0) {
     return resolve(expandHomePath(configured))
   }
   const provided = ctx.get('dshHomePath') as DshHomePath | undefined
-  if (typeof provided === 'function') return provided(RELAY_DIR)
+  if (typeof provided === 'function') return provided(EDGE_DIR)
   const fromEnv = process.env[HOME_ENV]
   const home = fromEnv !== undefined && fromEnv.trim().length > 0
     ? fromEnv
     : join(homedir(), DEFAULT_HOME_DIR)
-  return join(resolve(expandHomePath(home)), RELAY_DIR)
+  return join(resolve(expandHomePath(home)), EDGE_DIR)
 }

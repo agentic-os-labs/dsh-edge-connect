@@ -23,7 +23,7 @@
  * verified to belong to Tailscale (see {@link isTailscaleAddress}); an adapter
  * that merely has "Tailscale" in its name is not proof, because a VPN client
  * or a renamed NIC can claim that string.
- * @module dsh-relay/origins
+ * @module dsh-edge-connect/origins
  */
 
 import { networkInterfaces } from 'node:os'

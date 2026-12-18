@@ -5,7 +5,7 @@
  * here, per the harness's "no hardcoded tunables" rule: the test is whether
  * `cordis.yml` can change it without a code edit. Protocol constants and
  * security invariants stay fixed in code.
- * @module dsh-relay/config
+ * @module dsh-edge-connect/config
  */
 
 import type { Volatile } from '@deepseek-ai/cordis'
@@ -136,7 +136,7 @@ export interface Config {
    * Whether this relay may link with another relay as a computer.
    *
    * On, the Computers page can share this PC by pairing code and connect this
-   * PC to another one. Off, `/relay/link` and the peer endpoints answer 404,
+   * PC to another one. Off, `/edge-connect/link` and the peer endpoints answer 404,
    * and the Computers page explains why instead of offering the form.
    */
   peersEnabled: boolean
@@ -189,7 +189,7 @@ export interface CompatSchema {
  * so the two are declared separately and the plugin reads plain values.
  *
  * `stateDir` is the one field without a handle. It is not on the form: the
- * bundle patch derives it from `dshHomePath('relay')`, and an editable absolute
+ * bundle patch derives it from `dshHomePath('edge-connect')`, and an editable absolute
  * path in a browser form is a way to have the relay write its state somewhere
  * unexpected.
  */

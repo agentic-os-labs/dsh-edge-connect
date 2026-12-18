@@ -1,12 +1,12 @@
 {
   "name": "dsh-edge-connect",
   "version": "1.0.0",
-  "description": "Authenticated remote access for a DeepSeek Harness web profile: TLS, QR/passcode device pairing, password sign-in, per-device revocation, and an optional plugin-managed Cloudflare tunnel in front of an untouched loopback harness.",
+  "description": "Edge Connect (dsh-edge-connect): secure phone and remote access for DeepSeek Harness with HTTPS, password sign-in, QR/device pairing, per-device revocation, and an optional managed Cloudflare tunnel.",
   "keywords": [
     "dsh-plugin",
     "dsh",
     "cordis",
-    "relay",
+    "edge-connect",
     "remote",
     "mobile"
   ],

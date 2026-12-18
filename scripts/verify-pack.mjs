@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const runtimePath = join(root, 'lib', 'index.js')
-const POISON = '// dsh-relay: stale runtime sentinel\n'
+const POISON = '// dsh-edge-connect: stale runtime sentinel\n'
 const REQUIRED = 'dsh-auth-'
 
 const original = existsSync(runtimePath) ? readFileSync(runtimePath) : undefined
@@ -45,10 +45,10 @@ try {
       process.stderr.write(String(extracted.stderr ?? 'tar could not read the tarball'))
       process.exitCode = 1
     } else if (extracted.stdout.includes(POISON) || !extracted.stdout.includes(REQUIRED)) {
-      console.error('dsh-relay: packing shipped a stale runtime; the prepack build is missing or skipped')
+      console.error('dsh-edge-connect: packing shipped a stale runtime; the prepack build is missing or skipped')
       process.exitCode = 1
     } else {
-      console.log('dsh-relay: packing rebuilt the runtime')
+      console.log('dsh-edge-connect: packing rebuilt the runtime')
     }
   }
 } finally {

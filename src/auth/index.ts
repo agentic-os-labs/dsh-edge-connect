@@ -11,12 +11,12 @@
  * mobile client opens two WebSockets inside a 3-second budget and then calls
  * `host.describe`; a filesystem read or a scrypt derivation on that path turns
  * a working connection into a reconnect loop.
- * @module dsh-relay/auth
+ * @module dsh-edge-connect/auth
  */
 
 import type { IncomingHttpHeaders } from 'node:http'
 import type { Config } from '../config.ts'
-import type { DeviceRecord, PeerRecord, RelayStore } from '../state.ts'
+import type { DeviceRecord, PeerRecord, EdgeConnectStore } from '../state.ts'
 import { isGrantableAddress } from '../fence.ts'
 import { HandoffCodes } from './handoff.ts'
 import { hashPassword, verifyPassword } from './password.ts'
@@ -34,7 +34,7 @@ import {
 } from './tokens.ts'
 
 /** Name of the signed sign-in cookie. */
-export const SESSION_COOKIE = 'dsh_relay_session'
+export const SESSION_COOKIE = 'dsh_edge_connect_session'
 
 /**
  * Name of the signed cookie a paired device's WebView carries.
@@ -44,7 +44,7 @@ export const SESSION_COOKIE = 'dsh_relay_session'
  * device is not), and each name accepts exactly one subject shape, so a device
  * cookie's value pasted under the sign-in name verifies as nothing.
  */
-export const DEVICE_COOKIE = 'dsh_relay_device'
+export const DEVICE_COOKIE = 'dsh_edge_connect_device'
 
 /** Subject of a sign-in session. */
 const PASSWORD_SUBJECT = 'password'
@@ -128,7 +128,7 @@ export interface SignInSuccess {
  * The relay's authentication state.
  *
  * Owns the in-memory token index, the pairing window, and the throttles; the
- * durable half lives in {@link RelayStore}.
+ * durable half lives in {@link EdgeConnectStore}.
  */
 export class Authenticator {
   /** token hash → device id, rebuilt from the store on construction and on every mutation. */
@@ -145,7 +145,7 @@ export class Authenticator {
    * @param store - the durable state store.
    * @param config - resolved plugin configuration.
    */
-  constructor(private readonly store: RelayStore, private readonly config: Config) {
+  constructor(private readonly store: EdgeConnectStore, private readonly config: Config) {
     this.#throttle = new Throttle({
       requestsPerMinute: config.rateLimitPerMinute,
       maxFailures: config.maxFailedAttempts,

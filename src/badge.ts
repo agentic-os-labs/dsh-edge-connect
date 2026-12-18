@@ -10,7 +10,7 @@
  * system uses to inject its boot manifest.
  *
  * The href stays relative, which reads correctly through the relay and works
- * with no script at all. Served from the relay's own origin, `/relay/...` is
+ * with no script at all. Served from the relay's own origin, `/edge-connect/...` is
  * answered by the relay itself. Served from the harness's own loopback port it
  * falls through to the harness, which does not claim that prefix — the link is
  * then inert, and deliberately so: redirecting it to the relay's TLS origin
@@ -19,7 +19,7 @@
  * there is fatal. A dead link is the right failure; a broken application is
  * not. See the note in `src/index.ts` where the redirect used to live.
  *
- * An embedding page can hide it by putting `data-dsh-relay-badge="off"` on
+ * An embedding page can hide it by putting `data-dsh-edge-connect-badge="off"` on
  * its `<html>` element, which the stylesheet honours. The transform sees only
  * the HTML, never the request, so the relay cannot tell an embedded WebView
  * from a browser tab; the embedder says so itself, from a document-start
@@ -27,17 +27,17 @@
  * the fallback for a hook that runs before `<html>` exists). It stays a
  * stylesheet rule rather than a script, so the link still needs no script at
  * all, and it works on the harness's own port too.
- * @module dsh-relay/badge
+ * @module dsh-edge-connect/badge
  */
 
 /** Element id, also the guard against a double injection. */
-const ELEMENT_ID = 'dsh-relay-link'
+const ELEMENT_ID = 'dsh-edge-connect-link'
 
 /** Where the link points. */
-const TARGET_PATH = '/relay/devices'
+const TARGET_PATH = '/edge-connect/devices'
 
 /** The `<html>` attribute an embedder sets to `off` to hide the link. */
-export const BADGE_ATTRIBUTE = 'data-dsh-relay-badge'
+export const BADGE_ATTRIBUTE = 'data-dsh-edge-connect-badge'
 
 /** The anchor and its stylesheet, injected before the closing body tag. */
 const MARKUP = `<a id="${ELEMENT_ID}" href="${TARGET_PATH}" title="dsh-edge-connect — pairing, devices, and password">
@@ -85,7 +85,7 @@ html[${BADGE_ATTRIBUTE}="off"] #${ELEMENT_ID} { display: none !important; }
  * @returns the document with the link before `</body>`, or unchanged when it
  * is already present or there is no body element to inject into.
  */
-export function injectRelayLink(html: string): string {
+export function injectEdgeConnectLink(html: string): string {
   if (html.includes(ELEMENT_ID)) return html
   const close = html.lastIndexOf('</body>')
   if (close < 0) return html

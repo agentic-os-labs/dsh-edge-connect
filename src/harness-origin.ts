@@ -1,31 +1,31 @@
 /**
  * How a request addressed to the harness's own web server is treated.
  *
- * Earlier releases redirected every `/relay/...` request there to the relay's
+ * Earlier releases redirected every `/edge-connect/...` request there to the relay's
  * TLS listener. That is fatal to the desktop app: its window is an Electron
  * page, a main-frame navigation onto a self-signed certificate cannot complete,
  * and Electron reports the failure as a crash the app restarts onto.
  *
  * The route is now served instead — the same relay pages, rendered on the
  * harness origin — so the desktop window can change page in place, and a
- * browser on the machine can open `/relay/devices` directly.
+ * browser on the machine can open `/edge-connect/devices` directly.
  *
  * One caller still needs the redirect: DSH Mobile resolves *where* a relay is
- * by asking `/relay/health` and reading a 3xx that names the same path. So the
+ * by asking `/edge-connect/health` and reading a 3xx that names the same path. So the
  * redirect survives for that probe and nothing else. A document navigation
  * (`Accept: text/html`) never receives it — that is the request the desktop app
  * makes, and the one that must never see a certificate it cannot trust.
- * @module dsh-relay/harness-origin
+ * @module dsh-edge-connect/harness-origin
  */
 
 import type { IncomingMessage } from 'node:http'
 import { isLoopbackHostname } from './fence.ts'
 
-/** What to do with one request that reached the harness origin under `/relay`. */
+/** What to do with one request that reached the harness origin under `/edge-connect`. */
 export type HarnessOriginAction = 'serve' | 'redirect' | 'refuse'
 
 /** The one path the mobile client probes to find a relay. */
-const DISCOVERY_PATH = '/relay/health'
+const DISCOVERY_PATH = '/edge-connect/health'
 
 /**
  * Decide one request's fate on the harness origin.
@@ -54,7 +54,7 @@ export function harnessOriginAction(request: IncomingMessage, loopbackPeer: bool
  * Whether a request addressed to the harness origin is addressed to this
  * server by something allowed to address it.
  *
- * The harness's own fence checks `/api` and knows nothing about `/relay`, so
+ * The harness's own fence checks `/api` and knows nothing about `/edge-connect`, so
  * serving these privileged pages there needs the same guards the relay's own
  * listener applies: the authority must be loopback (a page that rebinds a
  * name to this machine sends its own name as `Host`), and a browser-declared

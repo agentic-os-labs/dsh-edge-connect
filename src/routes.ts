@@ -1,5 +1,5 @@
 /**
- * The relay's own endpoints, everything under `/relay`.
+ * The relay's own endpoints, everything under `/edge-connect`.
  *
  * These are the pages and the small JSON API that gate the proxy: sign-in,
  * device enrolment, the device list, and revocation. Nothing here is
@@ -12,7 +12,7 @@
  * every unauthorized answer is HTTP 403, never 401: DSH Mobile reads 403 as
  * "the harness is there and refused this address", which is a usable pairing
  * hint, and anything else as "not a harness at all".
- * @module dsh-relay/routes
+ * @module dsh-edge-connect/routes
  */
 
 import type { IncomingMessage, ServerResponse } from 'node:http'
@@ -41,7 +41,7 @@ import {
 import { parseFields, readBody, safeNextPath, sendHtml, sendJson, sendRedirect, sessionCookie, wantsJson } from './wire.ts'
 
 /** Prefix owning every route in this module. */
-export const RELAY_PREFIX = '/relay'
+export const EDGE_PREFIX = '/edge-connect'
 
 /** Longest landing path a session handoff accepts; anything longer lands on the root. */
 const MAX_NEXT_LENGTH = 2048
@@ -193,14 +193,14 @@ async function renderQr(
 }
 
 /**
- * Handle one `/relay` request.
+ * Handle one `/edge-connect` request.
  * @param req - the inbound request.
  * @param res - the response, owned entirely by this call.
  * @param url - the parsed request URL.
  * @param context - the relay's live state for this request.
  * @returns resolution once the response is finished.
  */
-export async function handleRelayRoute(
+export async function handleEdgeRoute(
   req: IncomingMessage,
   res: ServerResponse,
   url: URL,
@@ -212,19 +212,19 @@ export async function handleRelayRoute(
 
   // Liveness only. It names the product and nothing about the harness behind
   // it, so an unauthenticated scan learns no more than that a port is open.
-  if (path === '/relay/health' && (method === 'GET' || method === 'HEAD')) {
-    sendJson(res, 200, { service: 'dsh-relay', ok: true })
+  if (path === '/edge-connect/health' && (method === 'GET' || method === 'HEAD')) {
+    sendJson(res, 200, { service: 'dsh-edge-connect', ok: true })
     return
   }
 
-  if (path === '/relay/tunnel/status' && method === 'GET') {
+  if (path === '/edge-connect/tunnel/status' && method === 'GET') {
     if (!isOperator(identity)) {
       refuse(req, res, 'Tunnel status is available only on the machine running the harness or after signing in.')
       return
     }
     const tunnel = resolveCloudflareTunnel(config.cloudflareTunnel)
     sendJson(res, 200, {
-      service: 'dsh-relay',
+      service: 'dsh-edge-connect',
       cloudflare: {
         enabled: tunnel.enabled,
         executableFound: tunnel.executableFound,
@@ -239,13 +239,13 @@ export async function handleRelayRoute(
     return
   }
 
-  if (path === '/relay/login' && method === 'GET') {
+  if (path === '/edge-connect/login' && method === 'GET') {
     // Setup comes before the redirect. A loopback request is the operator and
     // is let through to the harness without signing in — which, before this
     // branch existed, meant the one place a password could be set bounced
     // straight past the form and no password could ever be set at all.
     if (!auth.hasPassword && isOperator(identity)) {
-      sendRedirect(res, '/relay/password')
+      sendRedirect(res, '/edge-connect/password')
       return
     }
     if (isAuthenticated(identity)) {
@@ -260,7 +260,7 @@ export async function handleRelayRoute(
     return
   }
 
-  if (path === '/relay/password' && method === 'GET') {
+  if (path === '/edge-connect/password' && method === 'GET') {
     if (auth.hasPassword ? !isOperator(identity) : identity.credential !== 'loopback') {
       refuse(req, res, 'Set the password from the machine running the harness.')
       return
@@ -272,7 +272,7 @@ export async function handleRelayRoute(
     return
   }
 
-  if (path === '/relay/password' && method === 'POST') {
+  if (path === '/edge-connect/password' && method === 'POST') {
     // Setting the first password is a loopback-only act: until one exists
     // there is nothing to authenticate against, so accepting it from the
     // network would let whoever reaches the port first claim the relay.
@@ -284,7 +284,7 @@ export async function handleRelayRoute(
     if (body === undefined) { refuse(req, res, 'Request too large.'); return }
     const fields = parseFields(req, body)
     const password = fields.password ?? ''
-    const next = safeNextPath(fields.next ?? '/relay/devices')
+    const next = safeNextPath(fields.next ?? '/edge-connect/devices')
     const reject = (message: string): void => {
       sendHtml(res, 400, passwordPage({ hasPassword: auth.hasPassword, error: message, next }))
     }
@@ -299,7 +299,7 @@ export async function handleRelayRoute(
     return
   }
 
-  if (path === '/relay/login' && method === 'POST') {
+  if (path === '/edge-connect/login' && method === 'POST') {
     const body = await readBody(req)
     if (body === undefined) { refuse(req, res, 'Request too large.'); return }
     const fields = parseFields(req, body)
@@ -336,23 +336,23 @@ export async function handleRelayRoute(
     return
   }
 
-  if (path === '/relay/logout' && method === 'POST') {
+  if (path === '/edge-connect/logout' && method === 'POST') {
     const cookie = sessionCookie({ name: SESSION_COOKIE, value: '', maxAgeSeconds: 0, secure: context.secure })
-    sendRedirect(res, '/relay/login', { 'set-cookie': cookie })
+    sendRedirect(res, '/edge-connect/login', { 'set-cookie': cookie })
     return
   }
 
-  if (path === '/relay/pair/new' && method === 'POST') {
+  if (path === '/edge-connect/pair/new' && method === 'POST') {
     if (!isOperator(identity)) {
       refuse(req, res, 'Pairing codes are issued from the machine running the harness.')
       return
     }
     auth.pairing.issue(config.pairingCodeLength, config.pairingWindowMs, now)
-    sendRedirect(res, '/relay/pair')
+    sendRedirect(res, '/edge-connect/pair')
     return
   }
 
-  if (path === '/relay/pair' && method === 'GET') {
+  if (path === '/edge-connect/pair' && method === 'GET') {
     // An operator sees the invitation to hand out; a device sees the form to
     // claim one. The same path serves both so a QR and a typed URL agree.
     if (isOperator(identity)) {
@@ -384,7 +384,7 @@ export async function handleRelayRoute(
     return
   }
 
-  if (path === '/relay/pair' && method === 'POST') {
+  if (path === '/edge-connect/pair' && method === 'POST') {
     const body = await readBody(req)
     if (body === undefined) { refuse(req, res, 'Request too large.'); return }
     const fields = parseFields(req, body)
@@ -445,7 +445,7 @@ export async function handleRelayRoute(
     return
   }
 
-  if (path === '/relay/devices' && method === 'GET') {
+  if (path === '/edge-connect/devices' && method === 'GET') {
     if (!isOperator(identity)) { refuse(req, res, 'Sign in to manage devices.'); return }
     sendHtml(res, 200, devicesPage({
       devices: auth.devices,
@@ -459,27 +459,27 @@ export async function handleRelayRoute(
     return
   }
 
-  if (path === '/relay/devices/revoke' && method === 'POST') {
+  if (path === '/edge-connect/devices/revoke' && method === 'POST') {
     if (!isOperator(identity)) { refuse(req, res, 'Sign in to manage devices.'); return }
     const body = await readBody(req)
     if (body === undefined) { refuse(req, res, 'Request too large.'); return }
     const fields = parseFields(req, body)
     await auth.revoke(fields.deviceId ?? '', now)
-    sendRedirect(res, '/relay/devices')
+    sendRedirect(res, '/edge-connect/devices')
     return
   }
 
-  if (path === '/relay/signout-everywhere' && method === 'POST') {
+  if (path === '/edge-connect/signout-everywhere' && method === 'POST') {
     if (!isOperator(identity)) { refuse(req, res, 'Sign in to manage devices.'); return }
     await auth.signOutEverywhere()
     const cookie = sessionCookie({ name: SESSION_COOKIE, value: '', maxAgeSeconds: 0, secure: context.secure })
-    sendRedirect(res, '/relay/login', { 'set-cookie': cookie })
+    sendRedirect(res, '/edge-connect/login', { 'set-cookie': cookie })
     return
   }
 
   // ---- a paired device's WebView session
 
-  if (path === '/relay/session/open' && method === 'POST') {
+  if (path === '/edge-connect/session/open' && method === 'POST') {
     // The bearer token itself, and nothing weaker or merely equivalent: an
     // operator has no device to hand a session to, and a device session must
     // not mint its successor, or a cookie lifted from a WebView would renew
@@ -498,7 +498,7 @@ export async function handleRelayRoute(
       sendJson(res, 403, { error: 'forbidden', message: 'this device is no longer paired' })
       return
     }
-    const enterPath = `/relay/session/enter?code=${encodeURIComponent(opened.code)}`
+    const enterPath = `/edge-connect/session/enter?code=${encodeURIComponent(opened.code)}`
     sendJson(res, 200, {
       code: opened.code,
       path: enterPath,
@@ -508,7 +508,7 @@ export async function handleRelayRoute(
     return
   }
 
-  if (path === '/relay/session/enter' && method === 'GET') {
+  if (path === '/edge-connect/session/enter' && method === 'GET') {
     const entered = auth.enterDeviceSession(url.searchParams.get('code') ?? '', now)
     if (entered === undefined) {
       // 403 like every other unauthorized answer. The code is single-use, so
@@ -541,7 +541,7 @@ export async function handleRelayRoute(
 
   // ---- linked computers
 
-  if (path === '/relay/computers' && method === 'GET') {
+  if (path === '/edge-connect/computers' && method === 'GET') {
     if (!isOperator(identity)) { refuse(req, res, 'Sign in to manage computers.'); return }
     sendHtml(res, 200, await renderComputers(context, {
       linked: url.searchParams.get('linked') === '1',
@@ -550,7 +550,7 @@ export async function handleRelayRoute(
     return
   }
 
-  if (path === '/relay/computers/connect' && method === 'POST') {
+  if (path === '/edge-connect/computers/connect' && method === 'POST') {
     if (!isOperator(identity)) { refuse(req, res, 'Sign in to link another computer.'); return }
     const body = await readBody(req)
     if (body === undefined) { refuse(req, res, 'Request too large.'); return }
@@ -565,11 +565,11 @@ export async function handleRelayRoute(
       sendHtml(res, 400, await renderComputers(context, { error: result.error }))
       return
     }
-    sendRedirect(res, '/relay/computers?linked=1')
+    sendRedirect(res, '/edge-connect/computers?linked=1')
     return
   }
 
-  if (path === '/relay/computers/open' && method === 'POST') {
+  if (path === '/edge-connect/computers/open' && method === 'POST') {
     if (!isOperator(identity)) { refuse(req, res, 'Sign in to open another computer.'); return }
     // The harness-origin copy of this page is the desktop app's window. A
     // redirect there onto another computer's self-signed certificate is a
@@ -594,7 +594,7 @@ export async function handleRelayRoute(
     return
   }
 
-  if (path === '/relay/computers/unlink' && method === 'POST') {
+  if (path === '/edge-connect/computers/unlink' && method === 'POST') {
     if (!isOperator(identity)) { refuse(req, res, 'Sign in to unlink a computer.'); return }
     const body = await readBody(req)
     if (body === undefined) { refuse(req, res, 'Request too large.'); return }
@@ -604,11 +604,11 @@ export async function handleRelayRoute(
       sendHtml(res, 400, await renderComputers(context, { error: 'That computer is not linked.' }))
       return
     }
-    sendRedirect(res, '/relay/computers?unlinked=1')
+    sendRedirect(res, '/edge-connect/computers?unlinked=1')
     return
   }
 
-  if (path === '/relay/link' && method === 'POST') {
+  if (path === '/edge-connect/link' && method === 'POST') {
     const body = await readBody(req)
     if (body === undefined) {
       sendJson(res, 413, { error: 'too-large', message: 'Request too large.' })
@@ -619,7 +619,7 @@ export async function handleRelayRoute(
     return
   }
 
-  if (path === '/relay/peer/status' && method === 'GET') {
+  if (path === '/edge-connect/peer/status' && method === 'GET') {
     if (!config.peersEnabled) { sendJson(res, 404, { error: 'not-found' }); return }
     const peer = auth.identifyPeer(req.headers)
     if (peer === undefined) {
@@ -627,11 +627,11 @@ export async function handleRelayRoute(
       return
     }
     await auth.touchPeer(peer.id, context.address, now)
-    sendJson(res, 200, { ok: true, service: 'dsh-relay', name: peerName() })
+    sendJson(res, 200, { ok: true, service: 'dsh-edge-connect', name: peerName() })
     return
   }
 
-  if (path === '/relay/peer/open' && method === 'POST') {
+  if (path === '/edge-connect/peer/open' && method === 'POST') {
     if (!config.peersEnabled) { sendJson(res, 404, { error: 'not-found' }); return }
     const peer = auth.identifyPeer(req.headers)
     if (peer === undefined) {
@@ -640,11 +640,11 @@ export async function handleRelayRoute(
     }
     await auth.touchPeer(peer.id, context.address, now)
     const nonce = openNonces.issue(peer.id, now)
-    sendJson(res, 200, { url: `${context.origin}/relay/peer/enter?nonce=${encodeURIComponent(nonce)}` })
+    sendJson(res, 200, { url: `${context.origin}/edge-connect/peer/enter?nonce=${encodeURIComponent(nonce)}` })
     return
   }
 
-  if (path === '/relay/peer/enter' && method === 'GET') {
+  if (path === '/edge-connect/peer/enter' && method === 'GET') {
     if (!config.peersEnabled) { sendJson(res, 404, { error: 'not-found' }); return }
     const nonce = url.searchParams.get('nonce') ?? ''
     const peerId = openNonces.consume(nonce, now)

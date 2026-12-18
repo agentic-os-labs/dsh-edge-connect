@@ -17,9 +17,9 @@ import type { Duplex } from 'node:stream'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { Authenticator } from '../src/auth/index.ts'
 import { HarnessSession, type HarnessSessionSource } from '../src/harness-session.ts'
-import { Config, plainConfig, type Config as RelayConfig } from '../src/config.ts'
-import { startListener, type RelayListener, type RelayRuntime } from '../src/server.ts'
-import { RelayStore } from '../src/state.ts'
+import { Config, plainConfig, type Config as EdgeConnectConfig } from '../src/config.ts'
+import { startListener, type EdgeConnectListener, type EdgeRuntime } from '../src/server.ts'
+import { EdgeConnectStore } from '../src/state.ts'
 
 /** The RFC 6455 handshake GUID, so the fake upstream can answer a real upgrade. */
 const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11'
@@ -36,8 +36,8 @@ interface Seen {
 let upstream: Server
 let upstreamPort: number
 const upstreamSockets = new Set<Duplex>()
-let relay: RelayListener
-let store: RelayStore
+let relay: EdgeConnectListener
+let store: EdgeConnectStore
 let auth: Authenticator
 let dir: string
 const seen: Seen = {}
@@ -128,10 +128,10 @@ const FIXTURE_SESSION: HarnessSessionSource = {
   cookieFor: async authority => HarnessSession.forTesting(SESSION_SECRET).cookieFor(authority),
 }
 
-async function startRelay(overrides: Partial<RelayConfig> = {}, session: HarnessSessionSource = FIXTURE_SESSION): Promise<void> {
+async function startEdgeConnect(overrides: Partial<EdgeConnectConfig> = {}, session: HarnessSessionSource = FIXTURE_SESSION): Promise<void> {
   const config = plainConfig(Config({ stateDir: dir, port: 0, tls: 'off', mdns: false, ...overrides }) as Parameters<typeof plainConfig>[0])
   auth = new Authenticator(store, config)
-  const runtime: RelayRuntime = {
+  const runtime: EdgeRuntime = {
     auth,
     config,
     target: {
@@ -147,17 +147,17 @@ async function startRelay(overrides: Partial<RelayConfig> = {}, session: Harness
     runtime,
     bind: '127.0.0.1',
     port: 0,
-    authorities: ['127.0.0.1', 'localhost', 'relay.test'],
+    authorities: ['127.0.0.1', 'localhost', 'edge-connect.test'],
   })
 }
 
 beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'dsh-relay-proxy-'))
-  store = await RelayStore.open(dir)
+  dir = await mkdtemp(join(tmpdir(), 'dsh-edge-connect-proxy-'))
+  store = await EdgeConnectStore.open(dir)
   const started = await startUpstream()
   upstream = started.server
   upstreamPort = started.port
-  await startRelay()
+  await startEdgeConnect()
 })
 
 afterEach(async () => {
@@ -174,7 +174,7 @@ describe('http forwarding', () => {
   it('rewrites Host to the loopback harness, which is what unlocks its own fence', async () => {
     const answer = await rawRequest(relay.port, [
       'GET /api/echo HTTP/1.1',
-      'Host: relay.test',
+      'Host: edge-connect.test',
       'Connection: close',
     ])
     expect(answer).toContain('200 OK')
@@ -184,8 +184,8 @@ describe('http forwarding', () => {
   it('rewrites an attached Origin to the same authority, or the upstream fence would refuse it', async () => {
     await rawRequest(relay.port, [
       'GET /api/echo HTTP/1.1',
-      'Host: relay.test',
-      'Origin: http://relay.test',
+      'Host: edge-connect.test',
+      'Origin: http://edge-connect.test',
       'Connection: close',
     ])
     expect(seen.headers?.origin).toBe(`http://127.0.0.1:${String(upstreamPort)}`)
@@ -194,15 +194,15 @@ describe('http forwarding', () => {
   it('does not forward the relay-only credentials', async () => {
     await rawRequest(relay.port, [
       'GET /api/echo HTTP/1.1',
-      'Host: relay.test',
+      'Host: edge-connect.test',
       'Authorization: Bearer secret',
-      'Cookie: dsh_relay_session=secret',
+      'Cookie: dsh_edge_connect_session=secret',
       'Connection: close',
     ])
     expect(seen.headers?.authorization).toBeUndefined()
     // The client's own cookie must not survive: it is the relay's session,
     // signed with a different secret for a different authority.
-    expect(String(seen.headers?.cookie ?? '')).not.toContain('dsh_relay_session')
+    expect(String(seen.headers?.cookie ?? '')).not.toContain('dsh_edge_connect_session')
   })
 
   it('presents a harness browser session the upstream would accept', async () => {
@@ -211,7 +211,7 @@ describe('http forwarding', () => {
     // request is actually forwarded to — not the edge address the client used.
     await rawRequest(relay.port, [
       'GET /api/echo HTTP/1.1',
-      'Host: relay.test',
+      'Host: edge-connect.test',
       'Connection: close',
     ])
     const authority = `127.0.0.1:${String(upstreamPort)}`
@@ -240,7 +240,7 @@ describe('http forwarding', () => {
     // there reaches a client as a stream that would not open rather than as a
     // 401 it can read — so a session missing here is the hardest kind to
     // diagnose from the phone.
-    await rawUpgrade(relay.port, '/api/remote.mux', 'relay.test')
+    await rawUpgrade(relay.port, '/api/remote.mux', 'edge-connect.test')
     const authority = `127.0.0.1:${String(upstreamPort)}`
     const name = 'dsh-auth-' + createHash('sha256').update(authority).digest('base64url')
     expect(String(seen.headers?.cookie ?? '')).toContain(`${name}=v1.`)
@@ -248,11 +248,11 @@ describe('http forwarding', () => {
 
   it('answers 502 to an upgrade whose session read fails, and keeps serving', async () => {
     await relay.close()
-    await startRelay({}, { cookieFor: () => Promise.reject(new Error('store gone')) })
-    const answer = await rawUpgrade(relay.port, '/api/remote.mux', 'relay.test')
+    await startEdgeConnect({}, { cookieFor: () => Promise.reject(new Error('store gone')) })
+    const answer = await rawUpgrade(relay.port, '/api/remote.mux', 'edge-connect.test')
     expect(answer).toContain('502')
     // Still listening: the failure cost one socket, not the process.
-    const after = await rawRequest(relay.port, ['GET /relay/health HTTP/1.1', 'Host: relay.test', 'Connection: close'])
+    const after = await rawRequest(relay.port, ['GET /edge-connect/health HTTP/1.1', 'Host: edge-connect.test', 'Connection: close'])
     expect(after).toContain('200 OK')
   })
 
@@ -261,7 +261,7 @@ describe('http forwarding', () => {
     // forwarder's error listener; an unheard 'error' would take the process
     // down rather than the socket.
     await relay.close()
-    await startRelay({}, {
+    await startEdgeConnect({}, {
       cookieFor: async (authority) => {
         await new Promise(resolve => setTimeout(resolve, 100))
         return HarnessSession.forTesting(SESSION_SECRET).cookieFor(authority)
@@ -271,7 +271,7 @@ describe('http forwarding', () => {
       const socket = connect(relay.port, '127.0.0.1', () => {
         socket.write([
           'GET /api/remote.mux HTTP/1.1',
-          'Host: relay.test',
+          'Host: edge-connect.test',
           'Upgrade: websocket',
           'Connection: Upgrade',
           `Sec-WebSocket-Key: ${randomBytes(16).toString('base64')}`,
@@ -283,7 +283,7 @@ describe('http forwarding', () => {
       socket.on('error', () => undefined)
     })
     await new Promise(resolve => setTimeout(resolve, 200))
-    const after = await rawRequest(relay.port, ['GET /api/echo HTTP/1.1', 'Host: relay.test', 'Connection: close'])
+    const after = await rawRequest(relay.port, ['GET /api/echo HTTP/1.1', 'Host: edge-connect.test', 'Connection: close'])
     expect(after).toContain('200 OK')
   })
 
@@ -301,7 +301,7 @@ describe('http forwarding', () => {
   it('refuses a cross-site marker even from a trusted host', async () => {
     const answer = await rawRequest(relay.port, [
       'GET /api/echo HTTP/1.1',
-      'Host: relay.test',
+      'Host: edge-connect.test',
       'Sec-Fetch-Site: cross-site',
       'Connection: close',
     ])
@@ -312,7 +312,7 @@ describe('http forwarding', () => {
     seen.url = undefined
     const answer = await rawRequest(relay.port, [
       'POST /some-other-plugin/channel HTTP/1.1',
-      'Host: relay.test',
+      'Host: edge-connect.test',
       'Content-Length: 0',
       'Connection: close',
     ])
@@ -323,7 +323,7 @@ describe('http forwarding', () => {
   it('still serves reads on any path, because that is the single-page application', async () => {
     const answer = await rawRequest(relay.port, [
       'GET /workspace/some/deep/route HTTP/1.1',
-      'Host: relay.test',
+      'Host: edge-connect.test',
       'Connection: close',
     ])
     expect(answer).toContain('200 OK')
@@ -333,18 +333,18 @@ describe('http forwarding', () => {
   it('serves its own health endpoint without touching the harness', async () => {
     seen.url = undefined
     const answer = await rawRequest(relay.port, [
-      'GET /relay/health HTTP/1.1',
-      'Host: relay.test',
+      'GET /edge-connect/health HTTP/1.1',
+      'Host: edge-connect.test',
       'Connection: close',
     ])
-    expect(answer).toContain('"service":"dsh-relay"')
+    expect(answer).toContain('"service":"dsh-edge-connect"')
     expect(seen.url).toBeUndefined()
   })
 })
 
 describe('websocket forwarding', () => {
   it('replays the upstream 101 and pipes bytes both ways', async () => {
-    const answer = await rawUpgrade(relay.port, '/api/events.mux', 'relay.test')
+    const answer = await rawUpgrade(relay.port, '/api/events.mux', 'edge-connect.test')
     expect(answer).toContain('101 Switching Protocols')
     expect(answer.toLowerCase()).toContain('sec-websocket-accept')
     // The frame the fake upstream pushed came back down the pipe unchanged.
@@ -364,7 +364,7 @@ describe('websocket forwarding', () => {
 describe('teardown', () => {
   it('closes the port even with a request held open, so a reload can re-listen', async () => {
     const held = connect(relay.port, '127.0.0.1', () => {
-      held.write('GET /api/slow HTTP/1.1\r\nHost: relay.test\r\n\r\n')
+      held.write('GET /api/slow HTTP/1.1\r\nHost: edge-connect.test\r\n\r\n')
     })
     held.on('error', () => undefined)
     await new Promise(resolve => setTimeout(resolve, 100))

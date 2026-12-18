@@ -3,9 +3,9 @@
  *
  * Verification is deliberately kept off the request hot path: it costs tens of
  * milliseconds by design, and the mobile client opens two WebSockets inside a
- * 3-second budget. Only `POST /relay/login` verifies a password; everything
+ * 3-second budget. Only `POST /edge-connect/login` verifies a password; everything
  * after it presents a signed cookie that verifies with one HMAC.
- * @module dsh-relay/auth/password
+ * @module dsh-edge-connect/auth/password
  */
 
 import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto'

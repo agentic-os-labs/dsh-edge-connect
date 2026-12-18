@@ -10,7 +10,7 @@
  * relay has already applied its own fence to the original headers — see
  * `fence.ts`. Rewriting before that check would hand every rebound page a
  * loopback identity.
- * @module dsh-relay/proxy/rewrite
+ * @module dsh-edge-connect/proxy/rewrite
  */
 
 import type { IncomingHttpHeaders } from 'node:http'

@@ -8,7 +8,7 @@
  *
  * Rotating the signing key invalidates every cookie and every device token at
  * once — that is what "sign out everywhere" does.
- * @module dsh-relay/auth/tokens
+ * @module dsh-edge-connect/auth/tokens
  */
 
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'

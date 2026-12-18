@@ -5,7 +5,7 @@
  * point at exact paths; otherwise the common install locations and PATH are
  * searched. Detection only reports what exists — the tunnel is never started
  * unless `cloudflareTunnel.enabled` is true.
- * @module dsh-relay/cloudflare
+ * @module dsh-edge-connect/cloudflare
  */
 
 import { existsSync, readFileSync } from 'node:fs'

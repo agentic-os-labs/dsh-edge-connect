@@ -12,7 +12,7 @@
  * Writes are atomic (temp file plus rename) and serialized on one chain, so a
  * crash mid-write leaves the previous state intact and two concurrent grants
  * cannot lose each other.
- * @module dsh-relay/state
+ * @module dsh-edge-connect/state
  */
 
 import { randomBytes } from 'node:crypto'
@@ -135,7 +135,7 @@ export interface CertificateRecord {
 }
 
 /** Everything the relay persists between runs. */
-export interface RelayState {
+export interface EdgeConnectState {
   readonly version: typeof STATE_VERSION
   /** HMAC key for session cookies and pairing codes, base64url. Rotating it signs everyone out. */
   signingKey: string
@@ -148,7 +148,7 @@ export interface RelayState {
 }
 
 /** A fresh state with a new signing key and nothing enrolled. */
-function emptyState(): RelayState {
+function emptyState(): EdgeConnectState {
   return {
     version: STATE_VERSION,
     signingKey: randomBytes(32).toString('base64url'),
@@ -159,7 +159,7 @@ function emptyState(): RelayState {
 }
 
 /** Serialize and atomically replace the state file. */
-async function writeStateFile(file: string, state: RelayState): Promise<void> {
+async function writeStateFile(file: string, state: EdgeConnectState): Promise<void> {
   const temp = `${file}.${randomBytes(6).toString('hex')}.tmp`
   await writeFile(temp, `${JSON.stringify(state, null, 2)}\n`, { mode: SECRET_MODE })
   await rename(temp, file)
@@ -172,12 +172,12 @@ async function writeStateFile(file: string, state: RelayState): Promise<void> {
  * mutation goes through {@link update}, which applies the change in memory and
  * persists the whole file before resolving, so an awaited mutation is durable.
  */
-export class RelayStore {
-  #state: RelayState
+export class EdgeConnectStore {
+  #state: EdgeConnectState
   #chain: Promise<void> = Promise.resolve()
   #closed = false
 
-  private constructor(private readonly file: string, state: RelayState) {
+  private constructor(private readonly file: string, state: EdgeConnectState) {
     this.#state = state
   }
 
@@ -188,10 +188,10 @@ export class RelayStore {
    * @throws {Error} when the file exists but is unparsable or carries another format version — a
    * corrupt credential store must fail loud rather than silently reset to "no password set".
    */
-  static async open(dir: string): Promise<RelayStore> {
+  static async open(dir: string): Promise<EdgeConnectStore> {
     await mkdir(dir, { recursive: true, mode: 0o700 })
     const file = join(dir, STATE_FILE)
-    let state: RelayState
+    let state: EdgeConnectState
     try {
       const raw = await readFile(file, 'utf8')
       // Read through a shape with a numeric version, so both the v1 upgrade
@@ -241,14 +241,14 @@ export class RelayStore {
       state = emptyState()
       await writeStateFile(file, state)
     }
-    return new RelayStore(file, state)
+    return new EdgeConnectStore(file, state)
   }
 
   /**
    * Current state, synchronously from memory.
    * @returns the live state object; treat it as read-only and mutate through {@link update}.
    */
-  get state(): Readonly<RelayState> {
+  get state(): Readonly<EdgeConnectState> {
     return this.#state
   }
 
@@ -257,10 +257,10 @@ export class RelayStore {
    * @param mutate - synchronous transform over a draft copy of the state.
    * @returns resolution after the new state is on disk.
    */
-  async update(mutate: (draft: RelayState) => void): Promise<void> {
+  async update(mutate: (draft: EdgeConnectState) => void): Promise<void> {
     const task = this.#chain.then(async () => {
   if (this.#closed) throw new Error('dsh-edge-connect: state store is closed')
-      const draft = structuredClone(this.#state) as RelayState
+      const draft = structuredClone(this.#state) as EdgeConnectState
       mutate(draft)
       await writeStateFile(this.file, draft)
       this.#state = draft

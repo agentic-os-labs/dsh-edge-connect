@@ -15,7 +15,7 @@
  *
  * Authentication is a separate layer and lives in `auth/`. This module answers
  * only "is this request addressed to us, by something allowed to address us".
- * @module dsh-relay/fence
+ * @module dsh-edge-connect/fence
  */
 
 import type { IncomingHttpHeaders } from 'node:http'

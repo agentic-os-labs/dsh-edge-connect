@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.0.0] - 2026-12-18
+
+First release under Agentic OS Labs. This version uses the new Edge Connect
+names throughout and does not keep the old `relay` routes, environment
+variables, cookies, row id, settings namespace, or state directory.
+
+### Changed
+
+- Product name is **Edge Connect**. The plugin row id and settings namespace are
+  `edge-connect`.
+- URLs moved from `/relay/...` to `/edge-connect/...`.
+- Health endpoint is `/edge-connect/health` and reports
+  `"service":"dsh-edge-connect"`.
+- Environment variables use the `DSH_EDGE_CONNECT_*` prefix.
+- Cookies use the `dsh_edge_connect_session` and `dsh_edge_connect_device`
+  names.
+- The default state directory is `~/.dsh/edge-connect`.
+- Client components and internal identifiers use Edge Connect names.
+- Repository moved to https://github.com/agentic-os-labs/dsh-edge-connect.
+- README and documentation updated for the new name and repository.
+
 ## [0.6.1] - 2026-12-18
 
 ### Fixed

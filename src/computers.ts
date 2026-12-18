@@ -18,7 +18,7 @@
  * Nothing here trusts a password: the handoff sets the same session a sign-in
  * would, and only after the peer proved its link token. The browser still sees
  * the peer's self-signed certificate warning once, which the docs say plainly.
- * @module dsh-relay/computers
+ * @module dsh-edge-connect/computers
  */
 
 import type { Authenticator } from './auth/index.ts'
@@ -201,7 +201,7 @@ export async function connectToPeer(
     response = await peerRequest({
       origin: peerUrl,
       method: 'POST',
-      path: '/relay/link',
+      path: '/edge-connect/link',
       json: {
         code: input.code.trim(),
         name: peerName(),
@@ -268,7 +268,7 @@ export async function listPeers(context: ComputersContext): Promise<PeerView[]> 
       const response = await peerRequest({
         origin: peer.url,
         method: 'GET',
-        path: '/relay/peer/status',
+        path: '/edge-connect/peer/status',
         token: peer.outboundToken,
         pin: peer.fingerprint,
         timeoutMs: context.config.peerTimeoutMs,
@@ -304,7 +304,7 @@ export async function requestOpen(
     response = await peerRequest({
       origin: peer.url,
       method: 'POST',
-      path: '/relay/peer/open',
+      path: '/edge-connect/peer/open',
       token: peer.outboundToken,
       pin: peer.fingerprint,
       timeoutMs: context.config.peerTimeoutMs,
@@ -340,7 +340,7 @@ function enterTarget(raw: string, peerOrigin: string): string | undefined {
     return undefined
   }
   if (url.origin !== peerOrigin) return undefined
-  if (url.pathname !== '/relay/peer/enter') return undefined
+  if (url.pathname !== '/edge-connect/peer/enter') return undefined
   const nonce = url.searchParams.get('nonce')
   if (nonce === null || nonce === '') return undefined
   return url.toString()

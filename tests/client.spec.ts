@@ -93,7 +93,7 @@ function mount() {
   const ctx = {
     configForms: {
       get: (id: string) => {
-        expect(id).toBe('relay')
+        expect(id).toBe('edge-connect')
         return scope
       },
       whileServed: (namespaces: readonly string[], register: () => () => void) => {
@@ -137,16 +137,16 @@ describe('the browser half', () => {
 
   it('registers the relay row\'s configuration page while the Host serves the namespace', () => {
     const { served, registered } = mount()
-    expect(served).toEqual([['relay']])
-    expect(cardOf(registered).spec.key).toBe('dsh-edge-connect#relay')
+    expect(served).toEqual([['edge-connect']])
+    expect(cardOf(registered).spec.key).toBe('dsh-edge-connect#edge-connect')
   })
 
-  it('registers a Relay action at the sidebar foot, one click from the account menu', () => {
+  it('registers a EdgeConnect action at the sidebar foot, one click from the account menu', () => {
     const { registered } = mount()
     const action = registered.find(entry => entry.spec.name === 'sidebar.footer.action')
     expect(action).toBeDefined()
     // The account popover itself has no seat, so this is the supported neighbour.
-    expect(action?.spec.id).toBe('relay')
+    expect(action?.spec.id).toBe('edge-connect')
     expect(action?.spec.order).toBe(100)
     const face = action?.spec.inject?.() as { open?: unknown }
     expect(typeof face.open).toBe('function')

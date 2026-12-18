@@ -4,7 +4,7 @@
  * Bodies here are forms and short JSON documents, never proxied traffic, so
  * they are read into memory against a hard cap. Anything larger is a mistake
  * or an attack, not a request this relay serves.
- * @module dsh-relay/wire
+ * @module dsh-edge-connect/wire
  */
 
 import type { IncomingMessage, ServerResponse } from 'node:http'

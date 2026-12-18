@@ -10,7 +10,7 @@
  *
  * No shipped client consumes this yet. It is cheap, unloads cleanly, and turns
  * off with one config field.
- * @module dsh-relay/mdns
+ * @module dsh-edge-connect/mdns
  */
 
 import { hostname } from 'node:os'
@@ -76,13 +76,13 @@ export async function advertise(
       // network is reported as a failure, and two relays on one machine — a
       // second harness, or one being tested beside another — are ordinary.
       name: advertisement.name === ''
-        ? `DSH Relay on ${hostname()} (${String(advertisement.port)})`
+        ? `DSH Edge Connect on ${hostname()} (${String(advertisement.port)})`
         : advertisement.name,
       type: SERVICE_TYPE,
       port: advertisement.port,
       txt: {
         v: '1',
-        relay: 'dsh-relay',
+        relay: 'dsh-edge-connect',
         tls: advertisement.tls,
         ...advertisement.plainPort !== undefined && { plain: String(advertisement.plainPort) },
         ...advertisement.fingerprint !== undefined && { pin: advertisement.fingerprint },

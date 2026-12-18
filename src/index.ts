@@ -1,5 +1,5 @@
 /**
- * dsh-relay — authenticated remote access to a DeepSeek Harness web profile.
+ * dsh-edge-connect — authenticated remote access to a DeepSeek Harness web profile.
  *
  * The harness serves its browser API on loopback and says plainly that its
  * `/api` trust fence "is not an auth layer", that its configuration plane
@@ -16,7 +16,7 @@
  * Everything registered here is an effect, so `dsh plugin remove`, a config
  * edit, or a hot reload closes the listeners, withdraws the mDNS record, and
  * stops the throttles without leaving a port bound.
- * @module dsh-relay
+ * @module dsh-edge-connect
  */
 
 import type { IncomingMessage, ServerResponse } from 'node:http'
@@ -29,26 +29,26 @@ import type {} from '@deepseek-ai/dsh-host-webserver'
 import { Authenticator } from './auth/index.ts'
 import { resolveCloudflareTunnel } from './cloudflare.ts'
 import { assertCoherent, Config, plainConfig, type ConfigSchema } from './config.ts'
-import { injectRelayLink } from './badge.ts'
+import { injectEdgeConnectLink } from './badge.ts'
 import { assertTrustedAuthority, isLoopbackAddress, localAddresses, relayAuthorities } from './fence.ts'
 import { HarnessSessionResolver } from './harness-session.ts'
 import { harnessOriginAction } from './harness-origin.ts'
 import { advertise } from './mdns.ts'
 import { pairingOrigins, systemInterfaces } from './origins.ts'
-import { relayStateDir } from './paths.ts'
+import { edgeStateDir } from './paths.ts'
 import { followSettings } from './settings-section.ts'
 import { injectSecureContextShim } from './secure-context.ts'
-import { startListener, type RelayRuntime } from './server.ts'
-import { RelayStore } from './state.ts'
+import { startListener, type EdgeRuntime } from './server.ts'
+import { EdgeConnectStore } from './state.ts'
 import { certificateSans, loadCertificate } from './tls.ts'
 import { CloudflareTunnelSupervisor } from './tunnel.ts'
-import { handleRelayRoute, RELAY_PREFIX } from './routes.ts'
+import { handleEdgeRoute, EDGE_PREFIX } from './routes.ts'
 
 export { Config, plainConfig } from './config.ts'
 export type { CompatConfig, ConfigSchema, PrivilegedPolicy, TlsMode } from './config.ts'
 
 /** Stable Cordis plugin name. */
-export const name = 'relay'
+export const name = 'edge-connect'
 
 /** The harness web server this relay fronts. */
 export const inject = ['webServer']
@@ -177,7 +177,7 @@ function assertFrontable(webServer: { readonly host: string, readonly protocol?:
 class Supervisor {
   #generation = 0
   #chain: Promise<void> = Promise.resolve()
-  #running: RunningRelay | undefined
+  #running: RunningEdgeConnect | undefined
   #applied: string | undefined
 
   /**
@@ -238,7 +238,7 @@ class Supervisor {
 }
 
 /** A running relay and the handle that tears it down. */
-interface RunningRelay {
+interface RunningEdgeConnect {
   stop: () => Promise<void>
 }
 
@@ -253,7 +253,7 @@ async function start(
   ctx: Context,
   config: Config,
   log: { info: (message: string) => void, warn: (message: string) => void },
-): Promise<RunningRelay> {
+): Promise<RunningEdgeConnect> {
   // The web server reports `port` as undefined until it has bound (0.2.1
   // widened the type for a zero config, which asks the operating system for
   // one). The relay proxies to one concrete port, so a mount that precedes the
@@ -266,8 +266,8 @@ async function start(
     )
   }
 
-  const dir = relayStateDir(ctx, config.stateDir)
-  const store = await RelayStore.open(dir)
+  const dir = edgeStateDir(ctx, config.stateDir)
+  const store = await EdgeConnectStore.open(dir)
   const auth = new Authenticator(store, config)
 
   const sans = certificateSans(config.publicHostnames)
@@ -306,7 +306,7 @@ async function start(
     )
   }
 
-  const runtime: RelayRuntime = {
+  const runtime: EdgeRuntime = {
     auth,
     config,
     target: {
@@ -346,20 +346,20 @@ async function start(
   //
   // That is what lets the desktop app change page in place: its window is a
   // `dsh-app:` page proxied to this server, so a relative navigation to
-  // `/relay/devices` arrives here and renders as an ordinary same-origin
+  // `/edge-connect/devices` arrives here and renders as an ordinary same-origin
   // document — no certificate the shell cannot trust, and no fatal navigation.
   // The same route serves a browser sitting at the machine.
   //
   // One caller still gets a redirect: DSH Mobile resolves where a relay is by
-  // asking `/relay/health` and reading the 3xx. Only that probe redirects, and
+  // asking `/edge-connect/health` and reading the 3xx. Only that probe redirects, and
   // a document navigation never does — an earlier version redirected every
-  // `/relay` path, which handed the desktop window a self-signed certificate
+  // `/edge-connect` path, which handed the desktop window a self-signed certificate
   // it could not load and bricked the app. See `harness-origin.ts`.
   const relayRoute = {
     kind: 'prefix' as const,
-    path: RELAY_PREFIX,
+    path: EDGE_PREFIX,
     // Harness 0.3.0 defaults WebRoute.auth to 'required', which would answer
-    // 401 to /relay/health discovery probes and loopback /relay/* pages before
+    // 401 to /edge-connect/health discovery probes and loopback /edge-connect/* pages before
     // this handler runs. Older harnesses ignore the extra property.
     auth: 'anonymous' as const,
     handler: (req: IncomingMessage, res: ServerResponse) => {
@@ -370,7 +370,7 @@ async function start(
         res.end('not found')
         return
       }
-      const path = req.url ?? RELAY_PREFIX
+      const path = req.url ?? EDGE_PREFIX
       if (action === 'redirect') {
         const host = typeof req.headers.host === 'string' ? req.headers.host : '127.0.0.1'
         const hostname = host.replace(/:\d+$/, '').replace(/^\[/, '').replace(/\]$/, '')
@@ -389,7 +389,7 @@ async function start(
         res.end('bad request')
         return
       }
-      void handleRelayRoute(req, res, url, {
+      void handleEdgeRoute(req, res, url, {
         auth,
         config,
         // The harness binds loopback, and the trust check above refused
@@ -411,7 +411,7 @@ async function start(
     },
   }
   const unroute = ctx.webServer.register(relayRoute)
-  const untap = config.uiLink ? ctx.webServer.tapIndex(injectRelayLink) : () => undefined
+  const untap = config.uiLink ? ctx.webServer.tapIndex(injectEdgeConnectLink) : () => undefined
   // Unconditional, and inert wherever it is not needed: the shim defines
   // nothing when the real `crypto.randomUUID` is there, which is every TLS
   // deployment and the harness's own loopback port. Gating it on the
@@ -433,7 +433,7 @@ async function start(
     log.warn(`plain compatibility listener on port ${String(compat.port)}: DSH Mobile 0.5.0 only, no configuration access`)
   }
   if (!auth.hasPassword) {
-    log.info(`no password set yet — open ${scheme}://127.0.0.1:${String(primary.port)}/relay/password on this machine to set one`)
+    log.info(`no password set yet — open ${scheme}://127.0.0.1:${String(primary.port)}/edge-connect/password on this machine to set one`)
   }
 
   const unadvertise = config.mdns
