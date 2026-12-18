@@ -206,10 +206,10 @@ export class RelayStore {
         readonly certificate?: CertificateRecord
       }
       if (parsed.version !== 1 && parsed.version !== STATE_VERSION) {
-        throw new Error(`dsh-relay: ${file} has format version ${String(parsed.version)}, expected ${String(STATE_VERSION)}`)
+  throw new Error(`dsh-edge-connect: ${file} has format version ${String(parsed.version)}, expected ${String(STATE_VERSION)}`)
       }
       if (typeof parsed.signingKey !== 'string') {
-        throw new Error(`dsh-relay: ${file} has no signing key, so it is not a relay state file`)
+  throw new Error(`dsh-edge-connect: ${file} has no signing key, so it is not an Edge Connect state file`)
       }
       if (parsed.version === 1) {
         // Upgrade in place before serving a request. Devices, grants, and the
@@ -259,7 +259,7 @@ export class RelayStore {
    */
   async update(mutate: (draft: RelayState) => void): Promise<void> {
     const task = this.#chain.then(async () => {
-      if (this.#closed) throw new Error('dsh-relay: state store is closed')
+  if (this.#closed) throw new Error('dsh-edge-connect: state store is closed')
       const draft = structuredClone(this.#state) as RelayState
       mutate(draft)
       await writeStateFile(this.file, draft)

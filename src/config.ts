@@ -407,14 +407,14 @@ export function plainConfig(config: ConfigSchema): Config {
  */
 export function assertCoherent(config: Config): void {
   if (config.tls === 'files' && (config.tlsCertPath === '' || config.tlsKeyPath === '')) {
-    throw new Error('dsh-relay: tls "files" requires both tlsCertPath and tlsKeyPath')
+  throw new Error('dsh-edge-connect: tls "files" requires both tlsCertPath and tlsKeyPath')
   }
   if (config.compat.plainPort !== 0 && config.compat.plainPort === config.port) {
-    throw new Error('dsh-relay: compat.plainPort must differ from port')
+  throw new Error('dsh-edge-connect: compat.plainPort must differ from port')
   }
   for (const path of config.extraProxyPaths) {
     if (!path.startsWith('/')) {
-      throw new Error(`dsh-relay: extraProxyPaths entry ${JSON.stringify(path)} must start with "/"`)
+  throw new Error(`dsh-edge-connect: extraProxyPaths entry ${JSON.stringify(path)} must start with "/"`)
     }
   }
 }

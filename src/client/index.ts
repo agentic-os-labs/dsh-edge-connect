@@ -215,7 +215,7 @@ export function apply(ctx: RelayClientContext): void {
   // person is still typing.
   const section = ctx.configForms.get(RELAY_NAMESPACE)
   const controller = new RelayCardController(section)
-  ctx.effect(() => () => { controller.dispose() }, 'dsh-relay: settings form subscription')
+  ctx.effect(() => () => { controller.dispose() }, 'dsh-edge-connect: settings form subscription')
   // `whileServed` ties the page to the Host: it registers once the describe
   // mirror carries the namespace and disposes when it stops, so a deployment
   // whose relay row is disabled shows no configure control at all, and a
@@ -228,7 +228,7 @@ export function apply(ctx: RelayClientContext): void {
       key: ROW_KEY,
       inject: () => controller.inject(),
     }, RelayCard))),
-    'dsh-relay: settings page',
+    'dsh-edge-connect: settings page',
   )
   // The sidebar action is unconditional: unlike the settings page it is as
   // useful to a paired phone as to this machine, and it needs no namespace to
@@ -241,7 +241,7 @@ export function apply(ctx: RelayClientContext): void {
       order: 100,
       inject: () => ({ open: openRelayPages }),
     }, RelayFooterAction)),
-    'dsh-relay: sidebar action',
+    'dsh-edge-connect: sidebar action',
   )
 }
 

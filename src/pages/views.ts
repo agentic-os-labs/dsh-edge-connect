@@ -317,7 +317,7 @@ export function devicesPage(options: {
   <div class="rows">
     <div class="row">
       <div class="meta">
-        <span class="name">Relay</span>
+        <span class="name">Edge Connect</span>
         <span class="sub">${escapeHtml(options.url)} &middot; TLS ${escapeHtml(options.tlsMode)}</span>
       </div>
       <span class="dot ok"></span>

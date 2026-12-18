@@ -29,7 +29,7 @@ export interface RelayFooterActionProps {
 }
 
 /** Accessible name; also the rail's only label, which is icon-only. */
-const LABEL = 'Relay — pairing, devices, and password'
+const LABEL = 'Edge Connect — pairing, devices, and password'
 
 /**
  * One sidebar footer button for the relay.
@@ -54,7 +54,7 @@ export function RelayFooterAction({ wide, open }: RelayFooterActionProps) {
           strokeLinecap="round"
         />
       </svg>
-      {wide && <span className={css.label}>Relay</span>}
+      {wide && <span className={css.label}>Edge Connect</span>}
     </button>
   )
 }

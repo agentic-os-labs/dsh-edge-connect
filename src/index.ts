@@ -80,8 +80,8 @@ function loggerFor(ctx: Context): { info: (message: string) => void, warn: (mess
     warn?: (message: string) => void
   }
   return {
-    info: message => void (logger?.info?.(`[dsh-relay] ${message}`) ?? console.log(`[dsh-relay] ${message}`)),
-    warn: message => void (logger?.warn?.(`[dsh-relay] ${message}`) ?? console.warn(`[dsh-relay] ${message}`)),
+    info: message => void (logger?.info?.(`[dsh-edge-connect] ${message}`) ?? console.log(`[dsh-edge-connect] ${message}`)),
+    warn: message => void (logger?.warn?.(`[dsh-edge-connect] ${message}`) ?? console.warn(`[dsh-edge-connect] ${message}`)),
   }
 }
 
@@ -111,7 +111,7 @@ export function apply(ctx: Context, config: ConfigSchema): void {
         const tunnel = new CloudflareTunnelSupervisor(cloudflareTunnel, log)
         tunnel.start()
         return async () => { await tunnel.stop() }
-      }, 'dsh-relay: cloudflare tunnel')
+      }, 'dsh-edge-connect: cloudflare tunnel')
     }
   }
 
@@ -125,7 +125,7 @@ export function apply(ctx: Context, config: ConfigSchema): void {
     followSettings(ctx, () => { supervisor.apply(read()) })
     supervisor.apply(read())
     return async () => { await supervisor.stop() }
-  }, 'dsh-relay: listeners')
+  }, 'dsh-edge-connect: listeners')
 }
 
 /**
@@ -150,14 +150,14 @@ export function apply(ctx: Context, config: ConfigSchema): void {
 function assertFrontable(webServer: { readonly host: string, readonly protocol?: string }): void {
   if (!isLoopbackAddress(webServer.host)) {
     throw new Error(
-      `dsh-relay: the harness web server is bound to ${webServer.host}, so it is already reachable without `
+      `dsh-edge-connect: the harness web server is bound to ${webServer.host}, so it is already reachable without `
       + 'going through this relay, which would protect nothing. Remove the webserver row override that '
       + 'sets its host (the DSH Mobile LAN patch sets 0.0.0.0) so the harness stays on 127.0.0.1, and restart.',
     )
   }
   if (webServer.protocol === 'https:') {
     throw new Error(
-      'dsh-relay: the harness web server is configured with tls, but the relay terminates TLS itself and '
+      'dsh-edge-connect: the harness web server is configured with tls, but the relay terminates TLS itself and '
       + 'forwards plain HTTP over loopback. Remove tls from the webserver row and configure the relay\'s '
       + 'own `tls` instead.',
     )
@@ -261,7 +261,7 @@ async function start(
   const upstreamPort = ctx.webServer.port
   if (upstreamPort === undefined) {
     throw new Error(
-      'dsh-relay: the harness web server has not bound a port yet, so the relay has no upstream '
+      'dsh-edge-connect: the harness web server has not bound a port yet, so the relay has no upstream '
       + 'to proxy to. This is a mount-ordering change in the harness, not a configuration error.',
     )
   }

@@ -195,7 +195,7 @@ async function exchange(req: IncomingMessage, target: UpstreamTarget, body: Buff
       headers,
       agent: false,
     })
-    upstream.setTimeout(target.timeoutMs, () => { upstream.destroy(new Error('dsh-relay: upstream timed out')) })
+  upstream.setTimeout(target.timeoutMs, () => { upstream.destroy(new Error('dsh-edge-connect: upstream timed out')) })
     upstream.on('error', () => { resolve(undefined) })
     upstream.on('response', (response) => {
       const chunks: Buffer[] = []

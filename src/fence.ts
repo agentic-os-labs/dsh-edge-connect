@@ -188,7 +188,7 @@ export function isGrantableAddress(address: string): boolean {
 export function assertTrustedAuthority(entry: string): void {
   const parsed = parseAuthority(entry)
   if (parsed !== undefined && canonicalAuthority(entry, parsed) === entry.toLowerCase()) return
-  throw new Error(`dsh-relay: trustedHosts entry ${JSON.stringify(entry)} is not a bare host[:port] authority`)
+  throw new Error(`dsh-edge-connect: trustedHosts entry ${JSON.stringify(entry)} is not a bare host[:port] authority`)
 }
 
 /**

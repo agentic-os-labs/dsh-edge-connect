@@ -111,8 +111,8 @@ const CHOICES: readonly Choice[] = [
   {
     field: 'uiLink',
     fallback: 'true',
-    label: 'Relay link in this UI',
-    hint: 'The small link in the corner that reaches the relay pages.',
+    label: 'Edge Connect link in this UI',
+    hint: 'The small link in the corner that reaches the Edge Connect pages.',
     options: [{ value: 'true', label: 'Shown' }, { value: 'false', label: 'Hidden' }],
   },
   {

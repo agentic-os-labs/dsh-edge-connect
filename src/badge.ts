@@ -40,9 +40,9 @@ const TARGET_PATH = '/relay/devices'
 export const BADGE_ATTRIBUTE = 'data-dsh-relay-badge'
 
 /** The anchor and its stylesheet, injected before the closing body tag. */
-const MARKUP = `<a id="${ELEMENT_ID}" href="${TARGET_PATH}" title="dsh-relay — pairing, devices, and password">
+const MARKUP = `<a id="${ELEMENT_ID}" href="${TARGET_PATH}" title="dsh-edge-connect — pairing, devices, and password">
 <svg width="14" height="14" viewBox="0 0 22 22" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="2.4" fill="currentColor"/><path d="M6.6 6.6a6.2 6.2 0 0 0 0 8.8M15.4 6.6a6.2 6.2 0 0 1 0 8.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-<span>Relay</span></a>
+<span>Edge Connect</span></a>
 <style>
 #${ELEMENT_ID} {
   position: fixed;

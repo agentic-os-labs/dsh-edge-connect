@@ -65,7 +65,7 @@ export async function forward(req: IncomingMessage, res: ServerResponse, target:
       agent: false,
     })
     upstream.setTimeout(target.timeoutMs, () => {
-      upstream.destroy(new Error('dsh-relay: upstream timed out'))
+  upstream.destroy(new Error('dsh-edge-connect: upstream timed out'))
     })
 
     const fail = (status: number, message: string): void => {
