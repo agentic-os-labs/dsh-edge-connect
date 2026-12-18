@@ -86,7 +86,7 @@ export function sendHtml(
     'cache-control': NO_STORE,
     'referrer-policy': 'same-origin',
     'x-content-type-options': 'nosniff',
-    'x-frame-options': 'DENY',
+    'x-frame-options': 'SAMEORIGIN',
     ...extraHeaders,
   })
   res.end(html)

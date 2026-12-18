@@ -20,7 +20,7 @@ import QRCode from 'qrcode'
 import type { Authenticator, Identity } from './auth/index.ts'
 import { DEVICE_COOKIE, SESSION_COOKIE } from './auth/index.ts'
 import { pairingPayload } from './auth/pairing.ts'
-import { resolveCloudflareTunnel } from './cloudflare.ts'
+import { installCloudflared, resolveCloudflareTunnel } from './cloudflare.ts'
 import type { ComputersContext } from './computers.ts'
 import { acceptLink, connectToPeer, listPeers, openNonces, requestOpen } from './computers.ts'
 import type { Config } from './config.ts'
@@ -234,8 +234,27 @@ export async function handleEdgeRoute(
         tunnelName: tunnel.tunnelName ?? null,
         hostname: tunnel.hostname ?? null,
         ready: tunnel.ready,
+        platform: process.platform,
+        arch: process.arch,
       },
     })
+    return
+  }
+
+  if (path === '/edge-connect/tunnel/install' && method === 'POST') {
+    if (!isOperator(identity)) {
+      refuse(req, res, 'Installing cloudflared is available only on the machine running the harness or after signing in.')
+      return
+    }
+    try {
+      const result = await installCloudflared(resolveCloudflareTunnel(config.cloudflareTunnel))
+      sendJson(res, 200, result)
+    } catch (error) {
+      sendJson(res, 502, {
+        error: 'install-failed',
+        message: error instanceof Error ? error.message : String(error),
+      })
+    }
     return
   }
 

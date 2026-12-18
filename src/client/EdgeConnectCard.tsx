@@ -23,7 +23,7 @@
  * @module dsh-edge-connect/client/EdgeConnectCard
  */
 
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { SettingsForm, SettingsValueField } from '@deepseek-ai/dsh-client-ui-primitives'
 import css from './EdgeConnectCard.module.css'
 
@@ -250,6 +250,8 @@ export interface EdgeConnectCardProps {
   save: () => void
   /** Drop every staged edit. */
   discard: () => void
+  /** Open one of Edge Connect's operational pages in the Settings view. */
+  onOpenPage?: (page: EdgeConnectPage) => void
 }
 
 /** The controller face the Settings page binds to directly. */
@@ -276,6 +278,27 @@ interface CloudflareTunnelStatus {
   readonly tunnelName: string | null
   readonly hostname: string | null
   readonly ready: boolean
+  readonly platform?: string
+  readonly arch?: string
+}
+
+/** One Edge Connect page reachable from the Settings page. */
+export type EdgeConnectPage = 'pair' | 'devices' | 'computers' | 'password'
+
+/** Where each Settings subpage lives on the harness origin. */
+const PAGE_PATHS: Readonly<Record<EdgeConnectPage, string>> = {
+  pair: '/edge-connect/pair',
+  devices: '/edge-connect/devices',
+  computers: '/edge-connect/computers',
+  password: '/edge-connect/password',
+}
+
+/** Human-readable platform name for the Cloudflare install button. */
+function platformName(platform: string | undefined): string {
+  if (platform === 'win32') return 'Windows'
+  if (platform === 'darwin') return 'macOS'
+  if (platform === 'linux') return 'Linux'
+  return 'this computer'
 }
 
 /**
@@ -299,6 +322,16 @@ export function EdgeConnectCard(props: EdgeConnectCardProps) {
   const state = props.useEdgeConnectCard(current => current)
   const [tunnel, setTunnel] = useState<CloudflareTunnelStatus | null>(null)
   const [tunnelError, setTunnelError] = useState(false)
+  const [installing, setInstalling] = useState(false)
+  const [installError, setInstallError] = useState<string | null>(null)
+  const [tunnelRefresh, setTunnelRefresh] = useState(0)
+  const tunnelConfigKey = JSON.stringify([
+    state.value?.cloudflareTunnelEnabled,
+    state.value?.cloudflareTunnelExecutable,
+    state.value?.cloudflareTunnelConfigPath,
+    state.value?.cloudflareTunnelTunnel,
+    state.value?.cloudflareTunnelHostname,
+  ])
 
   useEffect(() => {
     if (props.view !== 'page') return
@@ -318,13 +351,34 @@ export function EdgeConnectCard(props: EdgeConnectCardProps) {
         if (alive) setTunnelError(true)
       })
     return () => { alive = false }
-  }, [props.view])
+  }, [props.view, tunnelRefresh, tunnelConfigKey])
 
   // The summary is the row's one-liner. Without it the list falls back to the
   // package's npm description, which reads as a styling bug rather than a
   // missing implementation.
   if (props.view === 'summary') {
     return 'Authenticated remote access: TLS, device pairing, and per-device revocation.'
+  }
+
+  const installCloudflared = async (): Promise<void> => {
+    setInstalling(true)
+    setInstallError(null)
+    try {
+      const response = await fetch('/edge-connect/tunnel/install', {
+        method: 'POST',
+        headers: { accept: 'application/json' },
+      })
+      const body = await response.json().catch(() => ({})) as { path?: unknown, message?: unknown }
+      if (!response.ok) {
+        throw new Error(typeof body.message === 'string' ? body.message : `HTTP ${String(response.status)}`)
+      }
+      if (typeof body.path === 'string') props.edit('cloudflareTunnelExecutable', body.path)
+      setTunnelRefresh(value => value + 1)
+    } catch (error) {
+      setInstallError(error instanceof Error ? error.message : String(error))
+    } finally {
+      setInstalling(false)
+    }
   }
 
   const value = state.value
@@ -392,13 +446,20 @@ export function EdgeConnectCard(props: EdgeConnectCardProps) {
                   : 'Enabled, but cloudflared, its config file, or the tunnel name was not found. Edge Connect still runs.')
               : tunnel.executableFound
                 ? `Found ${tunnel.executable ?? 'cloudflared'}${tunnel.tunnelName === null ? '' : ` (tunnel ${tunnel.tunnelName})`}${tunnel.hostname === null ? '' : ` for ${tunnel.hostname}`}. Not enabled. Turn on Cloudflare tunnel in this page to use it.`
-                : 'cloudflared not found. Install cloudflared and set up a Cloudflare tunnel; see the README setup steps.'}
+                : 'cloudflared not found.'}
         </span>
         {tunnel !== null && !tunnel.executableFound && (
-          <p className={css.hint}>
-            Terminal setup: install cloudflared, run cloudflared tunnel login, create the tunnel and DNS route,
-            then turn on Cloudflare tunnel in this page and set executable, configPath, and tunnel.
-          </p>
+          <button
+            type="button"
+            className={css.actionButton}
+            disabled={disabled || installing}
+            onClick={() => { void installCloudflared() }}
+          >
+            {installing ? 'Installing cloudflared…' : `Install cloudflared for ${platformName(tunnel.platform)}`}
+          </button>
+        )}
+        {installError !== null && (
+          <p className={css.hint}>Install failed: {installError}</p>
         )}
       </div>
 
@@ -433,10 +494,25 @@ export function EdgeConnectCard(props: EdgeConnectCardProps) {
       ))}
 
       <div className={css.actions}>
-        <a className={css.action} href="/edge-connect/pair">Pair a device</a>
-        <a className={css.action} href="/edge-connect/devices">Paired devices</a>
-        <a className={css.action} href="/edge-connect/computers">Computers</a>
-        <a className={css.action} href="/edge-connect/password">Change the password</a>
+        {([
+          ['pair', 'Pair a device'],
+          ['devices', 'Paired devices'],
+          ['computers', 'Computers'],
+          ['password', 'Change the password'],
+        ] as const).map(([page, label]) => (
+          <a
+            key={page}
+            className={css.action}
+            href={PAGE_PATHS[page]}
+            onClick={(event) => {
+              if (props.onOpenPage === undefined) return
+              event.preventDefault()
+              props.onOpenPage(page)
+            }}
+          >
+            {label}
+          </a>
+        ))}
       </div>
 
       <p className={css.hint}>
@@ -466,6 +542,38 @@ export function createEdgeConnectSettingsPage(face: EdgeConnectCardFace): () => 
     return select(state)
   }
   return function EdgeConnectSettingsPage() {
+    const [page, setPage] = useState<EdgeConnectPage | null>(null)
+    const frame = useRef<HTMLIFrameElement>(null)
+    const returnOnHarnessLink = (): void => {
+      const document = frame.current?.contentDocument
+      if (document === null || document === undefined) return
+      document.addEventListener('click', (event) => {
+        const target = event.target
+        if (!(target instanceof Element)) return
+        const anchor = target.closest('a')
+        if (anchor === null || anchor.getAttribute('href') !== '/') return
+        event.preventDefault()
+        setPage(null)
+      })
+    }
+    if (page !== null) {
+      return (
+        <div className={css.subpage}>
+          <div className={css.subpageBar}>
+            <button type="button" className={css.actionButton} onClick={() => { setPage(null) }}>
+              Back to settings
+            </button>
+          </div>
+          <iframe
+            ref={frame}
+            className={css.subpageFrame}
+            src={PAGE_PATHS[page]}
+            title={`Edge Connect: ${page}`}
+            onLoad={returnOnHarnessLink}
+          />
+        </div>
+      )
+    }
     return (
       <EdgeConnectCard
         view="page"
@@ -474,6 +582,7 @@ export function createEdgeConnectSettingsPage(face: EdgeConnectCardFace): () => 
         resetField={face.resetField}
         save={face.save}
         discard={face.discard}
+        onOpenPage={setPage}
       />
     )
   }

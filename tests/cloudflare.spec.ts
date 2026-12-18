@@ -6,7 +6,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { resolveCloudflareTunnel } from '../src/cloudflare.ts'
+import { installCloudflared, resolveCloudflareTunnel } from '../src/cloudflare.ts'
 
 let dir: string
 let executable: string
@@ -76,5 +76,12 @@ describe('Cloudflare tunnel detection', () => {
       if (original === undefined) delete process.env.PATH
       else process.env.PATH = original
     }
+  })
+
+  it('does not install when cloudflared already resolves', async () => {
+    const found = resolveCloudflareTunnel({ enabled: true, executable, configPath, tunnel: '', hostname: '' })
+    const result = await installCloudflared(found)
+    expect(result.alreadyInstalled).toBe(true)
+    expect(result.path).toBe(executable)
   })
 })
