@@ -468,3 +468,48 @@ describe('the pairing QR names an address a phone can reach', () => {
     expect(answer.body).not.toContain('attacker.example')
   })
 })
+
+describe('settings JSON APIs', () => {
+  it('serves the operator pairing, device, computer, and password state as JSON', async () => {
+    const pairResponse = await fetch(`${base}/edge-connect/pair`, { headers: { accept: 'application/json' } })
+    expect(pairResponse.status).toBe(200)
+    const pair = await pairResponse.json() as { code?: unknown, qrSvg?: unknown, origins?: unknown }
+    expect(typeof pair.code).toBe('string')
+    expect(String(pair.qrSvg)).toContain('<svg')
+    expect(Array.isArray(pair.origins)).toBe(true)
+
+    const devicesResponse = await fetch(`${base}/edge-connect/devices`, { headers: { accept: 'application/json' } })
+    expect(devicesResponse.status).toBe(200)
+    const devices = await devicesResponse.json() as { devices?: unknown[] }
+    expect(Array.isArray(devices.devices)).toBe(true)
+
+    const computersResponse = await fetch(`${base}/edge-connect/computers`, { headers: { accept: 'application/json' } })
+    expect(computersResponse.status).toBe(200)
+    const computers = await computersResponse.json() as { peers?: unknown[] }
+    expect(Array.isArray(computers.peers)).toBe(true)
+
+    const passwordResponse = await fetch(`${base}/edge-connect/password`, { headers: { accept: 'application/json' } })
+    expect(passwordResponse.status).toBe(200)
+    const password = await passwordResponse.json() as { hasPassword?: unknown }
+    expect(password.hasPassword).toBe(false)
+  })
+
+  it('reports password validation failures as JSON and accepts a valid password', async () => {
+    const short = await fetch(`${base}/edge-connect/password`, {
+      method: 'POST',
+      headers: { accept: 'application/json', 'content-type': 'application/json' },
+      body: JSON.stringify({ password: 'short', confirm: 'short' }),
+    })
+    expect(short.status).toBe(400)
+    expect(await short.json()).toMatchObject({ error: 'invalid-password' })
+
+    const valid = await fetch(`${base}/edge-connect/password`, {
+      method: 'POST',
+      headers: { accept: 'application/json', 'content-type': 'application/json' },
+      body: JSON.stringify({ password: 'a-long-test-password', confirm: 'a-long-test-password' }),
+    })
+    expect(valid.status).toBe(200)
+    expect(await valid.json()).toMatchObject({ ok: true })
+    expect(auth.hasPassword).toBe(true)
+  })
+})

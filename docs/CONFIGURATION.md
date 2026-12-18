@@ -18,7 +18,7 @@ Go to **Settings → Edge Connect**. The page has the listen address and port, t
 
 When no cloudflared is found, the page shows an **Install cloudflared for <OS>** button. The Host checks for an existing executable first and only downloads the official GitHub release for the current OS and architecture when nothing resolves. If you already have cloudflared in a custom folder, put that path in the executable field instead.
 
-The links at the bottom open Pair a device, Paired devices, Computers, and Change the password inside the Settings view, with a **Back to settings** button. They do not replace the whole app window.
+The page has tabs for Configuration, Pair, Devices, Computers, and Password. Each is a native Settings view; the standalone `/edge-connect/pair`, `/edge-connect/devices`, `/edge-connect/computers`, and `/edge-connect/password` pages remain available for direct browser and phone use.
 
 This page only appears on the machine running the harness. Edge Connect doesn't choose that: the harness only offers settings to a browser on loopback, and decides by looking at the page's own address. A phone never sees the Edge Connect settings page.
 

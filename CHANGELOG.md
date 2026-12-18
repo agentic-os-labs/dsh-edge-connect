@@ -24,9 +24,9 @@ variables, cookies, row id, settings namespace, or state directory.
 - Cloudflare tunnel settings, public hostnames, trusted hosts, and the
   certificate-pin withholding switch are editable from the Settings page and
   apply live.
-- Pair a device, Paired devices, Computers, and Change the password open inside
-  the Settings view with a Back to settings control, instead of replacing the
-  entire window.
+- Pair, Devices, Computers, and Password are native tabs inside
+  Settings → Edge Connect; the standalone `/edge-connect/...` pages remain
+  available.
 - The Cloudflare tunnel section checks for an existing cloudflared and offers
   an OS-specific official installer button only when none resolves.
 - Repository moved to https://github.com/agentic-os-labs/dsh-edge-connect.

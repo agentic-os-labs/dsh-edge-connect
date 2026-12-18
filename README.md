@@ -69,7 +69,7 @@ Edge Connect still listens on port 3443. `withholdFingerprint: true` hides the s
 
 The same settings — Cloudflare tunnel enable, executable, config path, tunnel name, hostname, public hostnames, trusted hosts, and pin withholding — are editable from **Settings → Edge Connect**.
 
-If cloudflared is missing, that page can install the official binary for Windows, macOS, or Linux after first checking whether one already resolves. Pairing, devices, computers, and password pages open inside the same Settings view.
+If cloudflared is missing, that page can install the official binary for Windows, macOS, or Linux after first checking whether one already resolves. Pair, Devices, Computers, and Password are native tabs in the same Settings view; their standalone `/edge-connect/...` pages remain available.
 
 ## Start using it
 

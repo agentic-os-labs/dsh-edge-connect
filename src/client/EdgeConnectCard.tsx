@@ -23,9 +23,10 @@
  * @module dsh-edge-connect/client/EdgeConnectCard
  */
 
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { SettingsForm, SettingsValueField } from '@deepseek-ai/dsh-client-ui-primitives'
 import css from './EdgeConnectCard.module.css'
+import { ComputersView, DevicesView, PairView, PasswordView } from './EdgeConnectSubpages.tsx'
 
 /** One setting the card exposes as a free-text or whole-number field. */
 interface Field {
@@ -250,8 +251,6 @@ export interface EdgeConnectCardProps {
   save: () => void
   /** Drop every staged edit. */
   discard: () => void
-  /** Open one of Edge Connect's operational pages in the Settings view. */
-  onOpenPage?: (page: EdgeConnectPage) => void
 }
 
 /** The controller face the Settings page binds to directly. */
@@ -280,17 +279,6 @@ interface CloudflareTunnelStatus {
   readonly ready: boolean
   readonly platform?: string
   readonly arch?: string
-}
-
-/** One Edge Connect page reachable from the Settings page. */
-export type EdgeConnectPage = 'pair' | 'devices' | 'computers' | 'password'
-
-/** Where each Settings subpage lives on the harness origin. */
-const PAGE_PATHS: Readonly<Record<EdgeConnectPage, string>> = {
-  pair: '/edge-connect/pair',
-  devices: '/edge-connect/devices',
-  computers: '/edge-connect/computers',
-  password: '/edge-connect/password',
 }
 
 /** Human-readable platform name for the Cloudflare install button. */
@@ -493,28 +481,6 @@ export function EdgeConnectCard(props: EdgeConnectCardProps) {
         </div>
       ))}
 
-      <div className={css.actions}>
-        {([
-          ['pair', 'Pair a device'],
-          ['devices', 'Paired devices'],
-          ['computers', 'Computers'],
-          ['password', 'Change the password'],
-        ] as const).map(([page, label]) => (
-          <a
-            key={page}
-            className={css.action}
-            href={PAGE_PATHS[page]}
-            onClick={(event) => {
-              if (props.onOpenPage === undefined) return
-              event.preventDefault()
-              props.onOpenPage(page)
-            }}
-          >
-            {label}
-          </a>
-        ))}
-      </div>
-
       <p className={css.hint}>
         Saving rebinds the listeners, which drops connections in flight — a phone mid-session
         reconnects on its own.
@@ -533,6 +499,16 @@ export function EdgeConnectCard(props: EdgeConnectCardProps) {
  * @param face - hooks and actions from the form controller.
  * @returns the settings page component.
  */
+const SETTINGS_VIEWS = [
+  ['configuration', 'Configuration'],
+  ['pair', 'Pair'],
+  ['devices', 'Devices'],
+  ['computers', 'Computers'],
+  ['password', 'Password'],
+] as const
+
+type SettingsView = typeof SETTINGS_VIEWS[number][0]
+
 export function createEdgeConnectSettingsPage(face: EdgeConnectCardFace): () => JSX.Element {
   const useEdgeConnectCard = <T,>(select: (state: EdgeConnectCardState) => T): T => {
     const state = useSyncExternalStore(
@@ -542,48 +518,38 @@ export function createEdgeConnectSettingsPage(face: EdgeConnectCardFace): () => 
     return select(state)
   }
   return function EdgeConnectSettingsPage() {
-    const [page, setPage] = useState<EdgeConnectPage | null>(null)
-    const frame = useRef<HTMLIFrameElement>(null)
-    const returnOnHarnessLink = (): void => {
-      const document = frame.current?.contentDocument
-      if (document === null || document === undefined) return
-      document.addEventListener('click', (event) => {
-        const target = event.target
-        if (!(target instanceof Element)) return
-        const anchor = target.closest('a')
-        if (anchor === null || anchor.getAttribute('href') !== '/') return
-        event.preventDefault()
-        setPage(null)
-      })
-    }
-    if (page !== null) {
-      return (
-        <div className={css.subpage}>
-          <div className={css.subpageBar}>
-            <button type="button" className={css.actionButton} onClick={() => { setPage(null) }}>
-              Back to settings
-            </button>
-          </div>
-          <iframe
-            ref={frame}
-            className={css.subpageFrame}
-            src={PAGE_PATHS[page]}
-            title={`Edge Connect: ${page}`}
-            onLoad={returnOnHarnessLink}
-          />
-        </div>
-      )
-    }
+    const [view, setView] = useState<SettingsView>('configuration')
     return (
-      <EdgeConnectCard
-        view="page"
-        useEdgeConnectCard={useEdgeConnectCard}
-        edit={face.edit}
-        resetField={face.resetField}
-        save={face.save}
-        discard={face.discard}
-        onOpenPage={setPage}
-      />
+      <div>
+        <div className={css.tabs} role="tablist" aria-label="Edge Connect sections">
+          {SETTINGS_VIEWS.map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={view === id}
+              className={view === id ? `${css.tab} ${css.tabActive}` : css.tab}
+              onClick={() => { setView(id) }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {view === 'configuration' && (
+          <EdgeConnectCard
+            view="page"
+            useEdgeConnectCard={useEdgeConnectCard}
+            edit={face.edit}
+            resetField={face.resetField}
+            save={face.save}
+            discard={face.discard}
+          />
+        )}
+        {view === 'pair' && <PairView />}
+        {view === 'devices' && <DevicesView />}
+        {view === 'computers' && <ComputersView />}
+        {view === 'password' && <PasswordView />}
+      </div>
     )
   }
 }

@@ -284,6 +284,10 @@ export async function handleEdgeRoute(
       refuse(req, res, 'Set the password from the machine running the harness.')
       return
     }
+    if (wantsJson(req)) {
+      sendJson(res, 200, { hasPassword: auth.hasPassword, next: safeNextPath(url.searchParams.get('next')) })
+      return
+    }
     sendHtml(res, 200, passwordPage({
       hasPassword: auth.hasPassword,
       next: safeNextPath(url.searchParams.get('next')),
@@ -305,6 +309,10 @@ export async function handleEdgeRoute(
     const password = fields.password ?? ''
     const next = safeNextPath(fields.next ?? '/edge-connect/devices')
     const reject = (message: string): void => {
+      if (wantsJson(req)) {
+        sendJson(res, 400, { error: 'invalid-password', message })
+        return
+      }
       sendHtml(res, 400, passwordPage({ hasPassword: auth.hasPassword, error: message, next }))
     }
     if (password.length < 10) { reject('Use at least 10 characters.'); return }
@@ -367,6 +375,10 @@ export async function handleEdgeRoute(
       return
     }
     auth.pairing.issue(config.pairingCodeLength, config.pairingWindowMs, now)
+    if (wantsJson(req)) {
+      sendJson(res, 200, { ok: true })
+      return
+    }
     sendRedirect(res, '/edge-connect/pair')
     return
   }
@@ -386,8 +398,22 @@ export async function handleEdgeRoute(
       const selected = requested !== null && options.some(option => option.origin === requested)
         ? requested
         : options[0]?.origin ?? context.origin
+      const qrSvg = await renderQr(context, code, selected, options)
+      if (wantsJson(req)) {
+        sendJson(res, 200, {
+          qrSvg,
+          code: code.code,
+          expiresAt: code.expiresAt,
+          url: selected,
+          origins: options,
+          loopbackOnly: isLoopbackOrigin(selected),
+          ...context.plainOrigin === undefined ? {} : { plainUrl: context.plainOrigin },
+          ...context.fingerprint === undefined ? {} : { fingerprint: context.fingerprint },
+        })
+        return
+      }
       sendHtml(res, 200, pairPage({
-        qrSvg: await renderQr(context, code, selected, options),
+        qrSvg,
         code: code.code,
         expiresInSeconds: Math.max(0, Math.round((code.expiresAt - now) / 1000)),
         url: selected,
@@ -466,6 +492,26 @@ export async function handleEdgeRoute(
 
   if (path === '/edge-connect/devices' && method === 'GET') {
     if (!isOperator(identity)) { refuse(req, res, 'Sign in to manage devices.'); return }
+    if (wantsJson(req)) {
+      sendJson(res, 200, {
+        devices: auth.devices.map(device => ({
+          id: device.id,
+          name: device.name,
+          createdAt: device.createdAt,
+          expiresAt: device.expiresAt,
+          ...device.lastSeenAt === undefined ? {} : { lastSeenAt: device.lastSeenAt },
+          ...device.lastAddress === undefined ? {} : { lastAddress: device.lastAddress },
+          ...device.revokedAt === undefined ? {} : { revokedAt: device.revokedAt },
+        })),
+        now,
+        tlsMode: config.tls,
+        hasPassword: auth.hasPassword,
+        ...context.fingerprint === undefined ? {} : { fingerprint: context.fingerprint },
+        url: context.origin,
+        ...context.plainOrigin === undefined ? {} : { plainUrl: context.plainOrigin },
+      })
+      return
+    }
     sendHtml(res, 200, devicesPage({
       devices: auth.devices,
       now,
@@ -484,6 +530,10 @@ export async function handleEdgeRoute(
     if (body === undefined) { refuse(req, res, 'Request too large.'); return }
     const fields = parseFields(req, body)
     await auth.revoke(fields.deviceId ?? '', now)
+    if (wantsJson(req)) {
+      sendJson(res, 200, { ok: true })
+      return
+    }
     sendRedirect(res, '/edge-connect/devices')
     return
   }
@@ -492,6 +542,10 @@ export async function handleEdgeRoute(
     if (!isOperator(identity)) { refuse(req, res, 'Sign in to manage devices.'); return }
     await auth.signOutEverywhere()
     const cookie = sessionCookie({ name: SESSION_COOKIE, value: '', maxAgeSeconds: 0, secure: context.secure })
+    if (wantsJson(req)) {
+      sendJson(res, 200, { ok: true }, { 'set-cookie': cookie })
+      return
+    }
     sendRedirect(res, '/edge-connect/login', { 'set-cookie': cookie })
     return
   }
@@ -562,6 +616,33 @@ export async function handleEdgeRoute(
 
   if (path === '/edge-connect/computers' && method === 'GET') {
     if (!isOperator(identity)) { refuse(req, res, 'Sign in to manage computers.'); return }
+    if (wantsJson(req)) {
+      const peers = await listPeers(computersContextOf(context))
+      const origins = pairingOriginOptions(context.origin, context.pairingAddresses())
+        .filter(entry => !isLoopbackOrigin(entry.origin))
+      sendJson(res, 200, {
+        name: peerName(),
+        now: context.now,
+        origins,
+        ...context.fingerprint === undefined ? {} : { fingerprint: context.fingerprint },
+        tlsMode: config.tls,
+        hasPassword: auth.hasPassword,
+        deviceCount: auth.devices.length,
+        peers: peers.map(({ peer, online }) => ({
+          id: peer.id,
+          linkId: peer.linkId,
+          name: peer.name,
+          url: peer.url,
+          createdAt: peer.createdAt,
+          ...peer.lastSeenAt === undefined ? {} : { lastSeenAt: peer.lastSeenAt },
+          ...peer.lastAddress === undefined ? {} : { lastAddress: peer.lastAddress },
+          online,
+        })),
+        enabled: config.peersEnabled,
+        navigable: context.secure,
+      })
+      return
+    }
     sendHtml(res, 200, await renderComputers(context, {
       linked: url.searchParams.get('linked') === '1',
       unlinked: url.searchParams.get('unlinked') === '1',
@@ -581,7 +662,15 @@ export async function handleEdgeRoute(
       pin: fields.pin,
     })
     if (!result.ok) {
+      if (wantsJson(req)) {
+        sendJson(res, 400, { ok: false, error: result.error })
+        return
+      }
       sendHtml(res, 400, await renderComputers(context, { error: result.error }))
+      return
+    }
+    if (wantsJson(req)) {
+      sendJson(res, 200, { ok: true })
       return
     }
     sendRedirect(res, '/edge-connect/computers?linked=1')
@@ -596,6 +685,13 @@ export async function handleEdgeRoute(
     // app restarts onto. The link still works from a browser on Edge Connect's
     // own address, which is what the page tells the person to use.
     if (!context.secure) {
+      if (wantsJson(req)) {
+        sendJson(res, 400, {
+          ok: false,
+          error: 'Open from a browser at this PC\'s Edge Connect address. The harness window cannot load another computer\'s self-signed certificate.',
+        })
+        return
+      }
       sendHtml(res, 400, await renderComputers(context, {
       error: 'Open from a browser at this PC\'s Edge Connect address. The harness window cannot load another computer\'s self-signed certificate.',
       }))
@@ -606,7 +702,15 @@ export async function handleEdgeRoute(
     const fields = parseFields(req, body)
     const result = await requestOpen(computersContextOf(context), fields.peerId ?? '')
     if ('error' in result) {
+      if (wantsJson(req)) {
+        sendJson(res, 400, { ok: false, error: result.error })
+        return
+      }
       sendHtml(res, 400, await renderComputers(context, { error: result.error }))
+      return
+    }
+    if (wantsJson(req)) {
+      sendJson(res, 200, { ok: true, url: result.url })
       return
     }
     sendRedirect(res, result.url)
@@ -620,7 +724,15 @@ export async function handleEdgeRoute(
     const fields = parseFields(req, body)
     const removed = await auth.removePeer(fields.peerId ?? '')
     if (!removed) {
+      if (wantsJson(req)) {
+        sendJson(res, 400, { ok: false, error: 'That computer is not linked.' })
+        return
+      }
       sendHtml(res, 400, await renderComputers(context, { error: 'That computer is not linked.' }))
+      return
+    }
+    if (wantsJson(req)) {
+      sendJson(res, 200, { ok: true })
       return
     }
     sendRedirect(res, '/edge-connect/computers?unlinked=1')
