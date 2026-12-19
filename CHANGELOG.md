@@ -3,8 +3,8 @@
 ## [1.0.0] - 2026-12-18
 
 First release under Agentic OS Labs. This version uses the new Edge Connect
-names throughout and does not keep the old `relay` routes, environment
-variables, cookies, row id, settings namespace, or state directory.
+names throughout. The only legacy names kept are compatibility aliases for the
+current DSH Mobile Android app, documented below.
 
 ### Changed
 
@@ -33,7 +33,13 @@ variables, cookies, row id, settings namespace, or state directory.
   A dedicated **Cloudflare** tab explains the remaining tunnel, DNS, and config
   steps and offers a copyable sample `config.yml`; the Config tab links to it.
 - The Cloudflare tunnel section checks for an existing cloudflared and offers
-  an OS-specific official installer button only when none resolves.
+  an OS-detected official installer button only when none resolves.
+- **Current DSH Mobile compatibility:** `/relay/health` still reports
+  `dsh-relay`; `/relay/pair`, `/relay/login`, `/relay/session/open`, and
+  `/relay/session/enter` alias the Edge Connect handlers; and the legacy
+  WebView handoff also sets `dsh_relay_device`. The app can pair with its URL +
+  code screen. Its QR scanner still requires the old `dsh-relay-pair` payload
+  kind, which the Edge Connect QR does not emit yet.
 - Repository moved to https://github.com/agentic-os-labs/dsh-edge-connect.
 - README and documentation updated for the new name and repository.
 

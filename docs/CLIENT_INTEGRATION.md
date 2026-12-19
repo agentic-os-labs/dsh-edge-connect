@@ -4,6 +4,12 @@ This is what a native app needs to do to sign in to `dsh-edge-connect`. It was w
 
 An app that follows this document doesn't need any compatibility mode. It holds a real credential, so it can use HTTPS, connect from any address, and reach the full API.
 
+## Current DSH Mobile app
+
+The current DSH Mobile app still asks for the legacy `/relay` routes. Edge Connect maps `/relay/health`, `/relay/pair`, `/relay/login`, `/relay/session/open`, and `/relay/session/enter` onto the Edge Connect handlers, and the legacy WebView handoff also sets `dsh_relay_device`. The app can pair by typing the Edge Connect address and the 8-digit code.
+
+The app's QR scanner only accepts the older `dsh-relay-pair` payload kind; the Edge Connect QR uses `dsh-edge-connect-pair` and will not be accepted by this app yet. The `/edge-connect` routes remain the primary surface.
+
 ## What changes for the app
 
 Compared with talking to the harness directly, an app needs three changes:

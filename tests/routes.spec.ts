@@ -520,3 +520,47 @@ describe('settings JSON APIs', () => {
     expect(auth.hasPassword).toBe(true)
   })
 })
+
+describe('legacy DSH Mobile aliases', () => {
+  it('serves the old health, pairing, and WebView handoff paths', async () => {
+    const health = await fetch(`${base}/relay/health`, { headers: { accept: 'application/json' } })
+    expect(health.status).toBe(200)
+    expect(await health.json()).toMatchObject({ service: 'dsh-relay', ok: true })
+
+    const pairResponse = await fetch(`${base}/edge-connect/pair`, { headers: { accept: 'application/json' } })
+    expect(pairResponse.status).toBe(200)
+    const pair = await pairResponse.json() as { code?: string }
+    expect(typeof pair.code).toBe('string')
+
+    const claimed = await fetch(`${base}/relay/pair`, {
+      method: 'POST',
+      headers: { accept: 'application/json', 'content-type': 'application/json' },
+      body: JSON.stringify({ code: pair.code, name: 'test android' }),
+    })
+    expect(claimed.status).toBe(200)
+    const paired = await claimed.json() as { deviceId?: string, token?: string, expiresAt?: number }
+    expect(typeof paired.deviceId).toBe('string')
+    expect(typeof paired.token).toBe('string')
+    expect(typeof paired.expiresAt).toBe('number')
+
+    const opened = await fetch(`${base}/relay/session/open`, {
+      method: 'POST',
+      headers: {
+        accept: 'application/json',
+        authorization: `Bearer ${String(paired.token)}`,
+        'content-type': 'application/json',
+        'x-forwarded-for': '198.51.100.10',
+      },
+      body: JSON.stringify({ next: '/' }),
+    })
+    expect(opened.status).toBe(200)
+    const session = await opened.json() as { path?: string }
+    expect(session.path).toMatch(/^\/relay\/session\/enter\?code=/)
+
+    const entered = await fetch(`${base}${String(session.path)}`, { redirect: 'manual' })
+    expect(entered.status).toBe(303)
+    const setCookie = entered.headers.get('set-cookie') ?? ''
+    expect(setCookie).toContain('dsh_edge_connect_device=')
+    expect(setCookie).toContain('dsh_relay_device=')
+  })
+})

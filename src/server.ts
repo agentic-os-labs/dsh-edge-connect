@@ -34,7 +34,7 @@ import { forward, type UpstreamTarget } from './proxy/http.ts'
 import { normalizeAddress } from './proxy/rewrite.ts'
 import { serveScopedSettings } from './proxy/scoped-settings.ts'
 import { forwardUpgrade, rejectUpgrade, SocketLedger } from './proxy/ws.ts'
-import { handleEdgeRoute, isAuthenticated, EDGE_PREFIX } from './routes.ts'
+import { handleEdgeRoute, isAuthenticated, isEdgeConnectPath } from './routes.ts'
 import type { TlsMaterial } from './tls.ts'
 import { sendHtml, sendJson, sendRedirect } from './wire.ts'
 import { messagePage } from './pages/views.ts'
@@ -213,8 +213,12 @@ async function serve(
 
   const identity = classify(runtime.auth, req, address, local, policy, now)
 
-  if (url.pathname === EDGE_PREFIX || url.pathname.startsWith(`${EDGE_PREFIX}/`)) {
-    if (!policy.servesEdgeConnectRoutes && url.pathname !== '/edge-connect/health') {
+  if (isEdgeConnectPath(url.pathname)) {
+    if (
+      !policy.servesEdgeConnectRoutes
+      && url.pathname !== '/edge-connect/health'
+      && url.pathname !== '/relay/health'
+    ) {
       res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' })
       res.end('not found')
       return

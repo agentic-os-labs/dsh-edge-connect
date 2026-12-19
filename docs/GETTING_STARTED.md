@@ -124,9 +124,9 @@ Your phone's browser can now open the full harness UI at `https://<your-lan-ip>:
 
 ## Step 6: Set up the DSH Mobile app (optional)
 
-### DSH Mobile 0.8.0 and later
+### Current DSH Mobile app
 
-Pair inside the app; there's nothing else to configure. Open the app's pairing screen, then scan the QR code from `/edge-connect/pair`, or type the address and the 8-digit code. The app keeps a real token, uses HTTPS, and pins Edge Connect's key.
+The current app still uses the older relay route names. Edge Connect serves those paths as compatibility aliases, so pair inside the app by typing the Edge Connect address and the 8-digit code from **Settings → Edge Connect → Pair**. Do not use the QR scanner: this app expects the older `dsh-relay-pair` payload kind, which the Edge Connect QR does not emit yet. Once paired, the app keeps a real token and uses HTTPS.
 
 Once every app you use is paired, turn off the compatibility bridge by adding this to the `edge-connect` row's `config` (see [the config file](CONFIGURATION.md#the-config-file)):
 

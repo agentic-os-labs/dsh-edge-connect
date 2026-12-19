@@ -43,6 +43,31 @@ import { parseFields, readBody, safeNextPath, sendHtml, sendJson, sendRedirect, 
 /** Prefix owning every route in this module. */
 export const EDGE_PREFIX = '/edge-connect'
 
+/** Legacy prefix kept for the current DSH Mobile Android client. */
+export const LEGACY_PREFIX = '/relay'
+
+/** The old client expects this device cookie name after its WebView handoff. */
+const LEGACY_DEVICE_COOKIE = 'dsh_relay_device'
+
+/** Old DSH Mobile paths mapped onto the current implementation. */
+const LEGACY_ROUTE_ALIASES: Readonly<Record<string, string>> = {
+  '/relay/health': '/edge-connect/health',
+  '/relay/login': '/edge-connect/login',
+  '/relay/pair': '/edge-connect/pair',
+  '/relay/session/open': '/edge-connect/session/open',
+  '/relay/session/enter': '/edge-connect/session/enter',
+}
+
+/**
+ * Whether a path belongs to Edge Connect on either its current or legacy prefix.
+ * @param pathname - a URL pathname.
+ * @returns true for `/edge-connect...` and `/relay...`.
+ */
+export function isEdgeConnectPath(pathname: string): boolean {
+  return pathname === EDGE_PREFIX || pathname.startsWith(`${EDGE_PREFIX}/`)
+    || pathname === LEGACY_PREFIX || pathname.startsWith(`${LEGACY_PREFIX}/`)
+}
+
 /** Longest landing path a session handoff accepts; anything longer lands on the root. */
 const MAX_NEXT_LENGTH = 2048
 
@@ -207,13 +232,15 @@ export async function handleEdgeRoute(
   context: RouteContext,
 ): Promise<void> {
   const { auth, config, identity, now } = context
-  const path = url.pathname
+  const originalPath = url.pathname
+  const legacy = originalPath === LEGACY_PREFIX || originalPath.startsWith(`${LEGACY_PREFIX}/`)
+  const path = legacy ? LEGACY_ROUTE_ALIASES[originalPath] ?? originalPath : originalPath
   const method = req.method ?? 'GET'
 
   // Liveness only. It names the product and nothing about the harness behind
   // it, so an unauthenticated scan learns no more than that a port is open.
   if (path === '/edge-connect/health' && (method === 'GET' || method === 'HEAD')) {
-    sendJson(res, 200, { service: 'dsh-edge-connect', ok: true })
+    sendJson(res, 200, { service: legacy ? 'dsh-relay' : 'dsh-edge-connect', ok: true })
     return
   }
 
@@ -572,7 +599,7 @@ export async function handleEdgeRoute(
       sendJson(res, 403, { error: 'forbidden', message: 'this device is no longer paired' })
       return
     }
-    const enterPath = `/edge-connect/session/enter?code=${encodeURIComponent(opened.code)}`
+    const enterPath = `${legacy ? LEGACY_PREFIX : EDGE_PREFIX}/session/enter?code=${encodeURIComponent(opened.code)}`
     sendJson(res, 200, {
       code: opened.code,
       path: enterPath,
@@ -604,12 +631,23 @@ export async function handleEdgeRoute(
       maxAgeSeconds: Math.max(1, Math.floor((entered.expiresAt - now) / 1000)),
       secure: context.secure,
     })
+    const setCookie = legacy
+      ? [
+        cookie,
+        sessionCookie({
+          name: LEGACY_DEVICE_COOKIE,
+          value: entered.cookie,
+          maxAgeSeconds: Math.max(1, Math.floor((entered.expiresAt - now) / 1000)),
+          secure: context.secure,
+        }),
+      ]
+      : cookie
     // A redirect, not the interstitial the computer handoff uses: the app
     // starts this navigation itself, so the chain is same-site and the Strict
     // cookie rides the very next request, and a transparent WebView would
     // otherwise flash Edge Connect page over the chat. No-referrer keeps the spent
     // code out of the next request's headers.
-    sendRedirect(res, entered.next, { 'set-cookie': cookie, 'referrer-policy': 'no-referrer' })
+    sendRedirect(res, entered.next, { 'set-cookie': setCookie, 'referrer-policy': 'no-referrer' })
     return
   }
 
