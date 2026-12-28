@@ -23,7 +23,7 @@
  * @module dsh-edge-connect/client/EdgeConnectCard
  */
 
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { type JSX, useEffect, useState, useSyncExternalStore } from 'react'
 import {
   Button,
   SegmentedTabs,
