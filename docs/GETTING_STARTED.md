@@ -2,7 +2,7 @@
 
 This guide sets up dsh-edge-connect on a harness you start with `npx @deepseek-ai/dsh web`, which is the most common setup. If you have `dsh` installed globally, drop the `npx @deepseek-ai/` prefix from every command.
 
-You'll need harness 0.1.7-rc.2 or later for dsh-edge-connect 0.3. On an older harness, install `dsh-edge-connect@0.2` instead (see [supported versions](../README.md#supported-harness-versions)). These steps were last checked on Windows with harness 0.2.1-rc.3 and dsh-edge-connect 0.3.0.
+You'll need harness 0.1.7-rc.2 or later for dsh-edge-connect 1.0. On an older harness, install `dsh-edge-connect@0.2` instead (see [supported versions](../README.md#compatibility)). These steps were last checked on Windows with harness 0.4.0-rc.1 and dsh-edge-connect 1.0.0.
 
 ## Where things live
 
@@ -63,7 +63,7 @@ The npm package ships prebuilt, so nothing compiles and pnpm won't ask for build
 ```jsonc
 // ~/.dsh/profiles/web/package.json
 {
-  "dependencies": { "dsh-edge-connect": "^0.3.0" },
+  "dependencies": { "dsh-edge-connect": "^1.0.0" },
   "dsh": { "profile": { "bundles": [
     "@deepseek-ai/dsh-base",
     "@deepseek-ai/dsh-web-app",

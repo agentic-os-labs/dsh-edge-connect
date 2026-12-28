@@ -8,7 +8,7 @@
  * credential like any phone would. A request without that header is the
  * operator at the machine, and is used only where the operator is the point.
  */
-import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
+import { createServer, request as httpRequest, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { request as httpsRequest } from 'node:https'
 import { connect, type Socket } from 'node:net'
 import { createHash, randomBytes } from 'node:crypto'
@@ -195,6 +195,22 @@ async function call(path: string, init: { method?: string, headers?: Record<stri
     body: init.body,
   })
   return { status: response.status, headers: response.headers, text: await response.text() }
+}
+
+/**
+ * One request to a listener whose port the OS assigned. Node's Fetch refuses
+ * the ephemeral range's blocked service ports, so a test cannot rely on a
+ * random port being Fetch-safe.
+ */
+function statusOf(url: URL, headers: Record<string, string>): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const request = httpRequest(url, { method: 'GET', headers }, (response) => {
+      response.resume()
+      response.on('end', () => { resolve(response.statusCode ?? 0) })
+    })
+    request.on('error', reject)
+    request.end()
+  })
 }
 
 /** Ask for a handoff code with a bearer token. */
@@ -532,10 +548,10 @@ describe('what the WebView cookie is', () => {
       authorities: ['127.0.0.1', 'localhost'],
     })
     extraListeners.push(compat)
-    const plain = `http://127.0.0.1:${String(compat.port)}`
-    expect((await fetch(`${plain}/`, { headers: { ...REMOTE, cookie } })).status).toBe(403)
+    const plain = new URL(`http://127.0.0.1:${String(compat.port)}/`)
+    expect(await statusOf(plain, { ...REMOTE, cookie })).toBe(403)
     // The bearer token still works there, which is what that listener is for.
-    expect((await fetch(`${plain}/`, { headers: { ...REMOTE, authorization: `Bearer ${token}` } })).status).toBe(200)
+    expect(await statusOf(plain, { ...REMOTE, authorization: `Bearer ${token}` })).toBe(200)
   })
 
   it('is marked Secure when Edge Connect serves TLS', async () => {

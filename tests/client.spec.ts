@@ -31,21 +31,20 @@ function createSnapshotStore(initial: unknown) {
   }
 }
 
+// The form model imports the shared snapshot store, whose package also pulls
+// in the browser's Zustand store. This test needs only the one constructor.
+vi.mock('@deepseek-ai/dsh-client-store', () => ({ createSnapshotStore }))
+
 // The primitives bundle leaves its own dependencies (markdown, highlighting,
-// icons) to the shell, so it cannot be imported whole outside one. The form
-// model is a self-contained region of it with one import, so that region is
-// lifted out of the installed release and evaluated as-is: the model under
-// test is the harness's, byte for byte, not a re-implementation of it.
+// icons) to the shell, so it cannot be imported whole outside one. From DSH
+// 0.4 the package root is the Host entry and its browser exports live in
+// `/client`; the form model is still published as TypeScript source and its
+// only dependency is the snapshot store. Load that source directly, so the
+// model under test is the harness's, not a re-implementation of it.
 vi.mock('@deepseek-ai/dsh-client-ui-primitives', async () => {
-  const { readFile } = await import('node:fs/promises')
-  const bundle = await readFile(
-    new URL('../node_modules/@deepseek-ai/dsh-client-ui-primitives/lib/index.js', import.meta.url),
-    'utf8',
+  const { SettingsFormModel } = await import(
+    '@deepseek-ai/dsh-client-ui-primitives/src/client/settings-form/form-model.ts'
   )
-  const start = bundle.indexOf('//#region lib/types/settings-form/form-model.js')
-  const end = bundle.indexOf('//#endregion', start)
-  if (start < 0 || end < 0) throw new Error('the primitives bundle no longer carries the form-model region')
-  const SettingsFormModel = new Function('createSnapshotStore', `${bundle.slice(start, end)}\nreturn SettingsFormModel`)(createSnapshotStore) as unknown
   return { SettingsFormModel, SettingsForm: () => null, SettingsValueField: () => null }
 })
 

@@ -8,14 +8,13 @@ Project home: [agentic-os-labs/dsh-edge-connect](https://github.com/agentic-os-l
 
 ## Compatibility
 
-- DeepSeek Harness 0.1.7-rc.2 through 0.3.x.
+- DeepSeek Harness 0.1.7-rc.2 through 0.4.x (`engines.dsh` is `>=0.1.7-rc.2 <0.5.0-0`). Verified live on 0.4.0-rc.1.
 - Desktop profile and `dsh web`.
 - Node.js `^22.19.0 || >=24` to build from source.
 
 ## Install
 
-> **Status:** version **1.0.0** is in testing and has not been published yet.
-> The latest published npm release is **0.6.1**.
+> **Status:** version **1.0.0** is published and is the current release.
 
 In the harness, open **Plugins -> Add plugin**, enter `dsh-edge-connect`, and choose **Install**. Enable the bundle, then restart the desktop app. The npm package contains the built plugin.
 

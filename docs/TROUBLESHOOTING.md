@@ -23,7 +23,7 @@ The install didn't land properly. On Windows, the usual cause is installing from
 
 ### The harness refuses to load dsh-edge-connect and names a version range
 
-Your harness version is outside the range this release supports. Check [supported versions](../README.md#supported-harness-versions) and install the matching dsh-edge-connect release.
+Your harness version is outside the range this release supports. Check [supported versions](../README.md#compatibility) and install the matching dsh-edge-connect release.
 
 ### `error: unknown option '--edge-connect-…'`
 

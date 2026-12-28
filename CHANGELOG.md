@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.0.0] - 2026-12-18
+## [1.0.0] - 2026-12-28
 
 First release under Agentic OS Labs. This version uses the new Edge Connect
 names throughout. The only legacy names kept are compatibility aliases for the
@@ -8,6 +8,11 @@ current DSH Mobile Android app, documented below.
 
 ### Changed
 
+- **DeepSeek Harness 0.4.0-rc.1 support.** The declared range is now
+  `>=0.1.7-rc.2 <0.5.0-0`, retaining the 0.1.7-rc.2 lower bound while admitting
+  DSH 0.4. Development dependencies are aligned with 0.4.0-rc.1, Cordis 4.3.0,
+  React 19.3.1, and schemastery 3.21.0; older settings schemas were checked
+  against the same 0.4.0 build.
 - Product name is **Edge Connect**. The plugin row id and settings namespace are
   `edge-connect`.
 - URLs moved from `/relay/...` to `/edge-connect/...`.
